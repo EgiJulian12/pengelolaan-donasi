@@ -10,10 +10,17 @@ import type { ProductConfig } from "@/lib/spl/types";
 export default function LoginPage() {
   const router = useRouter();
   const [config, setConfig] = useState<ProductConfig | null>(null);
-  const [email, setEmail] = useState("petugas@poskolog.id");
+  const [email, setEmail] = useState("panitia@poskolog.id");
   const [password, setPassword] = useState("password123");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Akun demo yang tersedia pada data seed
+  const demoAccounts = [
+    { label: "Panitia", email: "panitia@poskolog.id", peran: "Akses penuh operasional" },
+    { label: "Narahubung", email: "cp@poskolog.id", peran: "ContactPerson & donasi" },
+    { label: "Relawan", email: "relawan@poskolog.id", peran: "Pengungsi & distribusi" },
+  ];
 
   useEffect(() => {
     fetch("/api/config")
@@ -80,22 +87,42 @@ export default function LoginPage() {
         <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[11px] font-bold text-cyan-400">
-              AKUN PETUGAS POSKO
+              AKUN PETUGAS DEMO
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("petugas@poskolog.id");
-                setPassword("password123");
-              }}
-              className="rounded-lg bg-amber-500 px-2.5 py-1 font-mono text-[10px] font-bold text-slate-950 hover:bg-amber-400"
-            >
-              Isi Otomatis
-            </button>
+            <span className="font-mono text-[10px] text-slate-500">
+              sandi: password123
+            </span>
           </div>
-          <p className="mt-1.5 font-mono text-xs text-slate-400">
-            petugas@poskolog.id • password123
-          </p>
+          <div className="mt-2.5 grid gap-1.5">
+            {demoAccounts.map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                onClick={() => {
+                  setEmail(acc.email);
+                  setPassword("password123");
+                  setError("");
+                }}
+                className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition ${
+                  email === acc.email
+                    ? "border-amber-400/60 bg-amber-500/10"
+                    : "border-slate-800 bg-slate-900/60 hover:border-cyan-500/50"
+                }`}
+              >
+                <span>
+                  <span className="block font-mono text-[11px] font-bold text-slate-200">
+                    {acc.email}
+                  </span>
+                  <span className="block text-[10px] text-slate-500">
+                    {acc.label} • {acc.peran}
+                  </span>
+                </span>
+                <span className="rounded-md bg-amber-500 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-950">
+                  Isi
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -39,7 +39,10 @@ const CreateCashDonationSchema = z.object({
 
 const PatchDonationSchema = z.object({
   id: z.string().min(1),
-  kondisiKelayakan: z.enum(["LAYAK", "PERLU_SORTIR", "RUSAK"]),
+  kondisiKelayakan: z.enum(["LAYAK", "PERLU_SORTIR", "RUSAK"]).optional(),
+  // Aksi verifikasi petugas atas pengajuan donasi publik
+  aksi: z.enum(["TERIMA", "TOLAK"]).optional(),
+  catatanVerifikasi: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -60,7 +63,11 @@ export async function GET(request: NextRequest) {
         donatur: true,
         petugas: { select: { namaLengkap: true } },
         posko: { select: { id: true, namaPosko: true } },
-        barang: { include: { barangLogistik: { select: { namaBarang: true } } } },
+        barang: {
+          include: {
+            barangLogistik: { select: { namaBarang: true, satuanDasar: true } },
+          },
+        },
         uang: true,
       },
     }),
@@ -72,7 +79,12 @@ export async function GET(request: NextRequest) {
     petugas: d.petugas ?? { namaLengkap: "Donasi Publik" },
   }));
 
-  return NextResponse.json({ donations, cashBalance });
+  // Ringkasan pengajuan publik yang perlu ditindaklanjuti petugas
+  const pendingPublicDonations = donations.filter(
+    (d) => d.statusKonfirmasi === "MENUNGGU_PETUGAS"
+  ).length;
+
+  return NextResponse.json({ donations, cashBalance, pendingPublicDonations });
 }
 
 export async function POST(request: NextRequest) {
@@ -106,6 +118,9 @@ export async function POST(request: NextRequest) {
           data: {
             nomorTandaTerima: receiptNo,
             jenisDonasi: "UANG",
+            // Pencatatan oleh petugas = dana sudah diterima & diverifikasi
+            statusKonfirmasi: "TERVERIFIKASI",
+            diverifikasiPada: new Date(),
             catatanPenerimaan: parsed.data.catatanPenerimaan ?? null,
             poskoId: scope.poskoId!,
             donaturId: donatur.id,
@@ -160,10 +175,14 @@ export async function POST(request: NextRequest) {
 
     const donation = await prisma.$transaction(async (tx) => {
       const donatur = await tx.donatur.create({ data: parsed.data.donatur });
+      const nowVerified = new Date();
       const created = await tx.donasi.create({
         data: {
           nomorTandaTerima: receiptNo,
           jenisDonasi: "BARANG",
+          // Pencatatan oleh petugas = barang sudah diterima di posko
+          statusKonfirmasi: "TERVERIFIKASI",
+          diverifikasiPada: nowVerified,
           catatanPenerimaan: parsed.data.catatanPenerimaan ?? null,
           poskoId: scope.poskoId!,
           donaturId: donatur.id,
@@ -244,15 +263,122 @@ export async function PATCH(request: NextRequest) {
 
     const donasi = await prisma.donasi.findUnique({
       where: { id: parsed.data.id },
-      include: { barang: true },
+      include: { barang: true, uang: true },
     });
 
-    if (!donasi || !donasi.barang) {
-      return jsonError("NOT_FOUND", "Donasi barang tidak ditemukan.", 404);
+    if (!donasi) {
+      return jsonError("NOT_FOUND", "Donasi tidak ditemukan.", 404);
     }
 
     const scope = await validatePoskoScope(donasi.poskoId);
     if (!scope.ok) return scope.response;
+
+    /* ---------- Aksi verifikasi petugas atas pengajuan donasi publik ---------- */
+    if (parsed.data.aksi) {
+      if (donasi.statusKonfirmasi === "TERVERIFIKASI") {
+        return jsonError(
+          "INVALID_STATUS_TRANSITION",
+          "Donasi ini sudah terverifikasi dan bersifat final.",
+          409
+        );
+      }
+      if (donasi.statusKonfirmasi === "DIBATALKAN") {
+        return jsonError(
+          "INVALID_STATUS_TRANSITION",
+          "Donasi yang sudah dibatalkan tidak dapat diverifikasi.",
+          409
+        );
+      }
+      if (donasi.statusKonfirmasi !== "MENUNGGU_PETUGAS") {
+        return jsonError(
+          "INVALID_STATUS_TRANSITION",
+          "Donatur belum mengonfirmasi pengiriman/transfer untuk pengajuan ini.",
+          409
+        );
+      }
+
+      const catatan = parsed.data.catatanVerifikasi?.trim() || null;
+
+      if (parsed.data.aksi === "TOLAK") {
+        await prisma.donasi.update({
+          where: { id: donasi.id },
+          data: {
+            statusKonfirmasi: "DIBATALKAN",
+            catatanVerifikasi: catatan || "Ditolak oleh petugas.",
+          },
+        });
+        return NextResponse.json({ ok: true, statusKonfirmasi: "DIBATALKAN" });
+      }
+
+      // aksi === "TERIMA": barang diterima di posko & layak → tambah stok; dana masuk → saldo.
+      if (donasi.jenisDonasi === "BARANG") {
+        if (!donasi.barang) {
+          return jsonError("NOT_FOUND", "Detail donasi barang tidak ditemukan.", 404);
+        }
+        const barang = donasi.barang;
+        const kondisiBaru = parsed.data.kondisiKelayakan ?? "PERLU_SORTIR";
+        const sudahLayak = barang.kondisiKelayakan === "LAYAK";
+
+        await prisma.$transaction(async (tx) => {
+          await tx.donasiBarang.update({
+            where: { id: barang.id },
+            data: { kondisiKelayakan: kondisiBaru },
+          });
+          await tx.donasi.update({
+            where: { id: donasi.id },
+            data: {
+              statusKonfirmasi: "TERVERIFIKASI",
+              diverifikasiPada: new Date(),
+              petugasId: auth.session.userId,
+              catatanVerifikasi: catatan || "Barang diterima di posko.",
+            },
+          });
+
+          // Tambah stok hanya sekali saat status berubah menjadi LAYAK
+          if (kondisiBaru === "LAYAK" && !sudahLayak) {
+            await tx.stok.upsert({
+              where: {
+                poskoId_barangLogistikId: {
+                  poskoId: donasi.poskoId,
+                  barangLogistikId: barang.barangLogistikId,
+                },
+              },
+              update: {
+                jumlahTersedia: { increment: barang.jumlahBarang },
+                tanggalPemeriksaanTerakhir: new Date(),
+              },
+              create: {
+                poskoId: donasi.poskoId,
+                barangLogistikId: barang.barangLogistikId,
+                jumlahTersedia: barang.jumlahBarang,
+                tanggalKedaluwarsaTerdekat: barang.tanggalKedaluwarsa,
+              },
+            });
+            await syncNeedStatusForStock(tx, donasi.poskoId, barang.barangLogistikId);
+          }
+        });
+
+        return NextResponse.json({ ok: true, statusKonfirmasi: "TERVERIFIKASI" });
+      }
+
+      // Donasi UANG: dana sudah masuk rekening posko → masuk saldo terverifikasi
+      await prisma.donasi.update({
+        where: { id: donasi.id },
+        data: {
+          statusKonfirmasi: "TERVERIFIKASI",
+          diverifikasiPada: new Date(),
+          petugasId: auth.session.userId,
+          catatanVerifikasi: catatan || "Dana masuk rekening posko.",
+        },
+      });
+      return NextResponse.json({ ok: true, statusKonfirmasi: "TERVERIFIKASI" });
+    }
+
+    /* ---------- Verifikasi kelayakan donasi barang (alur lama) ---------- */
+    const kondisiBaru = parsed.data.kondisiKelayakan;
+    if (!donasi.barang || !kondisiBaru) {
+      return jsonError("NOT_FOUND", "Donasi barang tidak ditemukan.", 404);
+    }
 
     if (donasi.barang.kondisiKelayakan === "LAYAK") {
       return jsonError(
@@ -266,10 +392,10 @@ export async function PATCH(request: NextRequest) {
     await prisma.$transaction(async (tx) => {
       await tx.donasiBarang.update({
         where: { id: barang.id },
-        data: { kondisiKelayakan: parsed.data.kondisiKelayakan },
+        data: { kondisiKelayakan: kondisiBaru },
       });
 
-      if (parsed.data.kondisiKelayakan === "LAYAK") {
+      if (kondisiBaru === "LAYAK") {
         await tx.stok.upsert({
           where: {
             poskoId_barangLogistikId: {

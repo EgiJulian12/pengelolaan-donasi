@@ -27,11 +27,15 @@
 
 ## Akun Demo (Untuk Pengujian)
 
-Satu akun petugas terpadu memegang seluruh peran operasional (*Panitia*, *ContactPerson*, dan *Relawan*):
+Tersedia satu akun per peran petugas (semua memakai kata sandi `password123`):
 
-| Peran | Email | Kata Sandi |
-| :--- | :--- | :--- |
-| **Panitia, ContactPerson & Relawan (Terpadu)** | `petugas@poskolog.id` | `password123` |
+| Peran | Email | Kata Sandi | Akses Utama |
+| :--- | :--- | :--- | :--- |
+| **Panitia** | `panitia@poskolog.id` | `password123` | Akses penuh operasional, pengguna, pengadaan, ekspor CSV |
+| **ContactPerson (Narahubung)** | `cp@poskolog.id` | `password123` | Kebutuhan bantuan, penerimaan donasi, narahubung publik |
+| **Relawan** | `relawan@poskolog.id` | `password123` | Data pengungsi, stok, distribusi |
+
+> Catatan: jika database masih memakai seed lama (`petugas@poskolog.id`), jalankan ulang seed pada database baru atau login memakai akun di atas yang sudah ada di database.
 
 ---
 

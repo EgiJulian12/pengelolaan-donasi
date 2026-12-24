@@ -116,7 +116,9 @@ export async function POST(request: NextRequest) {
     const result = await prisma.$transaction(async (tx) => {
       const [cashAgg, procAgg] = await Promise.all([
         tx.donasiUang.aggregate({
-          where: { donasi: { poskoId: scope.poskoId! } },
+          where: {
+            donasi: { poskoId: scope.poskoId!, statusKonfirmasi: "TERVERIFIKASI" },
+          },
           _sum: { nominalUang: true },
         }),
         tx.pengadaan.aggregate({

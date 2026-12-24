@@ -29,6 +29,9 @@ export async function GET() {
                 alamatLokasi: true,
                 kapasitasTampung: true,
                 statusOperasional: true,
+                namaBank: true,
+                nomorRekening: true,
+                namaPemilikRekening: true,
                 _count: { select: { pengungsi: true } },
               },
             },
@@ -43,6 +46,9 @@ export async function GET() {
             alamatLokasi: true,
             kapasitasTampung: true,
             statusOperasional: true,
+            namaBank: true,
+            nomorRekening: true,
+            namaPemilikRekening: true,
             _count: { select: { pengungsi: true } },
           },
         }),
@@ -84,13 +90,21 @@ export async function GET() {
         prisma.donasiBarang.aggregate({
           where: {
             kondisiKelayakan: "LAYAK",
-            ...(scope.poskoId ? { donasi: { poskoId: scope.poskoId } } : {}),
+            donasi: {
+              statusKonfirmasi: "TERVERIFIKASI",
+              ...(scope.poskoId ? { poskoId: scope.poskoId } : {}),
+            },
           },
           _sum: { jumlahBarang: true },
         }),
         f.cashDonation
           ? prisma.donasiUang.aggregate({
-              where: scope.poskoId ? { donasi: { poskoId: scope.poskoId } } : undefined,
+              where: {
+                donasi: {
+                  statusKonfirmasi: "TERVERIFIKASI",
+                  ...(scope.poskoId ? { poskoId: scope.poskoId } : {}),
+                },
+              },
               _sum: { nominalUang: true },
             })
           : Promise.resolve({ _sum: { nominalUang: 0 } }),

@@ -49,7 +49,12 @@ export async function GET(request: NextRequest) {
     }),
     f.cashDonation
       ? prisma.donasiUang.aggregate({
-          where: scope.poskoId ? { donasi: { poskoId: scope.poskoId } } : undefined,
+          where: {
+            donasi: {
+              statusKonfirmasi: "TERVERIFIKASI",
+              ...(scope.poskoId ? { poskoId: scope.poskoId } : {}),
+            },
+          },
           _sum: { nominalUang: true },
         })
       : Promise.resolve({ _sum: { nominalUang: 0 } }),

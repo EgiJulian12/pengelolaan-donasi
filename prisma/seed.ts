@@ -1,11 +1,11 @@
-import { PrismaClient, RolePetugas } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const existingUser = await prisma.petugas.findUnique({
-    where: { email: "petugas@poskolog.id" },
+    where: { email: "panitia@poskolog.id" },
   });
 
   if (existingUser) {
@@ -47,6 +47,9 @@ async function main() {
       tanggalDidirikan: new Date("2026-12-10T08:00:00Z"),
       kapasitasTampung: 350,
       statusOperasional: "AKTIF",
+      namaBank: "BNI",
+      nomorRekening: "0123456789",
+      namaPemilikRekening: "PoskoLog Tanggap Darurat Garut",
       bencanaId: bencana1.id,
       wilayahId: wilayah1.id,
     },
@@ -59,45 +62,76 @@ async function main() {
       tanggalDidirikan: new Date("2026-12-11T08:00:00Z"),
       kapasitasTampung: 180,
       statusOperasional: "AKTIF",
+      namaBank: "BRI",
+      nomorRekening: "0987654321",
+      namaPemilikRekening: "PoskoLog Tanggap Darurat Pameungpeuk",
       bencanaId: bencana1.id,
       wilayahId: wilayah1.id,
     },
   });
 
-  // 3. Petugas Demo Terpadu
-  const roles: RolePetugas[] = ["PANITIA", "CONTACT_PERSON", "RELAWAN"];
-  const petugasDemo = await prisma.petugas.create({
+  // 3. Petugas Demo (satu akun per peran, sandi semua: password123)
+  const petugasPanitia = await prisma.petugas.create({
     data: {
-      namaLengkap: "Ahmad Fawazi (Koordinator Posko)",
-      email: "petugas@poskolog.id",
+      namaLengkap: "Egi Julian (Koordinator)",
+      email: "panitia@poskolog.id",
       passwordHash,
-      nomorTelepon: "081234567890",
-      asalKomunitasAtauInstansi: "PoskoLog Tanggap Darurat",
-      jadwalShift: "Siaga 24 Jam",
-      roles,
+      nomorTelepon: "081223344551",
+      asalKomunitasAtauInstansi: "BPBD Garut",
+      jadwalShift: "Pagi (07:00 - 15:00)",
+      roles: ["PANITIA"],
       aktif: true,
       poskoId: poskoUtama.id,
       panitia: {
         create: {
-          jabatanKepanitiaan: "Ketua Pelaksana Posko",
+          jabatanKepanitiaan: "Ketua Logistik Posko",
           wewenangPengadaan: "Penuh",
-        },
-      },
-      contactPerson: {
-        create: {
-          saluranKomunikasi: "WhatsApp 0812-3456-7890",
-          jamSiaga: "07:00 - 22:00 WIB",
-          areaLayananDonatur: "Garut & Jawa Barat",
-        },
-      },
-      relawan: {
-        create: {
-          areaTugasLapangan: "Distribusi Logistik Utama",
-          keahlianKhusus: "Manajemen Gudang & Logistik",
         },
       },
     },
   });
+
+  await prisma.petugas.create({
+    data: {
+      namaLengkap: "Akmal Nursalim (Narahubung)",
+      email: "cp@poskolog.id",
+      passwordHash,
+      nomorTelepon: "081223344552",
+      asalKomunitasAtauInstansi: "Relawan Nusantara",
+      jadwalShift: "Siaga Harian (08:00 - 20:00)",
+      roles: ["CONTACT_PERSON"],
+      aktif: true,
+      poskoId: poskoUtama.id,
+      contactPerson: {
+        create: {
+          saluranKomunikasi: "WhatsApp & Hotline Posko",
+          jamSiaga: "08:00 - 20:00 WIB",
+          areaLayananDonatur: "Wilayah Jawa Barat",
+        },
+      },
+    },
+  });
+
+  await prisma.petugas.create({
+    data: {
+      namaLengkap: "Ahmad Fawazi (Relawan)",
+      email: "relawan@poskolog.id",
+      passwordHash,
+      nomorTelepon: "081223344553",
+      asalKomunitasAtauInstansi: "PMI Tasikmalaya",
+      jadwalShift: "Siang (13:00 - 21:00)",
+      roles: ["RELAWAN"],
+      aktif: true,
+      poskoId: poskoUtama.id,
+      relawan: {
+        create: {
+          areaTugasLapangan: "Distribusi Sektor A & B",
+          keahlianKhusus: "Logistik & P3K",
+        },
+      },
+    },
+  });
+  const petugasDemo = petugasPanitia;
 
   // 4. Katalog Barang Logistik
   const beras = await prisma.barangLogistik.create({

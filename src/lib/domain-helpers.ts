@@ -13,9 +13,16 @@ export function computeExpiryStatus(
 }
 
 export async function getAvailableCashBalance(poskoId?: string): Promise<number> {
+  // Hanya donasi uang yang sudah TERVERIFIKASI petugas yang masuk saldo.
+  // Komitmen publik yang belum transfer/diverifikasi tidak boleh dibelanjakan.
   const [cashAgg, procAgg] = await Promise.all([
     prisma.donasiUang.aggregate({
-      where: poskoId ? { donasi: { poskoId } } : undefined,
+      where: {
+        donasi: {
+          statusKonfirmasi: "TERVERIFIKASI",
+          ...(poskoId ? { poskoId } : {}),
+        },
+      },
       _sum: { nominalUang: true },
     }),
     prisma.pengadaan.aggregate({

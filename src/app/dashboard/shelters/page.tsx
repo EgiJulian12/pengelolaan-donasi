@@ -29,6 +29,9 @@ interface Shelter {
   alamatLokasi: string;
   kapasitasTampung: number;
   statusOperasional: string;
+  namaBank: string | null;
+  nomorRekening: string | null;
+  namaPemilikRekening: string | null;
   bencana: { id: string; namaKejadian: string; jenisBencana: string; tingkatKeparahan: string };
   wilayah: { id: string; namaWilayah: string; kabupatenKota: string; kondisiAksesJalan: string };
   _count: { pengungsi: number; stok: number; donasi: number };
@@ -48,6 +51,9 @@ export default function SheltersPage() {
   const [selectedWilayahId, setSelectedWilayahId] = useState("");
   const [editStatus, setEditStatus] = useState("AKTIF");
   const [editKapasitas, setEditKapasitas] = useState(150);
+  const [editBank, setEditBank] = useState("");
+  const [editNorek, setEditNorek] = useState("");
+  const [editPemilik, setEditPemilik] = useState("");
   const [error, setError] = useState("");
 
   const [disasterForm, setDisasterForm] = useState({
@@ -126,6 +132,9 @@ export default function SheltersPage() {
     setEditingId(s.id);
     setEditStatus(s.statusOperasional);
     setEditKapasitas(s.kapasitasTampung);
+    setEditBank(s.namaBank ?? "");
+    setEditNorek(s.nomorRekening ?? "");
+    setEditPemilik(s.namaPemilikRekening ?? "");
     setError("");
   };
 
@@ -140,6 +149,9 @@ export default function SheltersPage() {
         id: editingId,
         statusOperasional: editStatus,
         kapasitasTampung: Number(editKapasitas),
+        namaBank: editBank,
+        nomorRekening: editNorek,
+        namaPemilikRekening: editPemilik,
       }),
     });
     const data = await res.json().catch(() => null);
@@ -454,6 +466,31 @@ export default function SheltersPage() {
                     Batal
                   </button>
                 </div>
+                <div className="sm:col-span-3 mt-1 border-t border-emerald-200/70 pt-2">
+                  <p className="mb-1.5 text-[11px] font-semibold text-emerald-800">
+                    Rekening Tujuan Transfer Donasi Uang
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      placeholder="Nama Bank (mis. BNI, BRI, BCA)"
+                      value={editBank}
+                      onChange={(e) => setEditBank(e.target.value)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      placeholder="Nomor Rekening"
+                      value={editNorek}
+                      onChange={(e) => setEditNorek(e.target.value)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs"
+                    />
+                    <input
+                      placeholder="Atas Nama"
+                      value={editPemilik}
+                      onChange={(e) => setEditPemilik(e.target.value)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
               </form>
             )}
 
@@ -463,6 +500,12 @@ export default function SheltersPage() {
               </p>
               <p>
                 <strong>Wilayah:</strong> {s.wilayah.namaWilayah} — {s.wilayah.kondisiAksesJalan}
+              </p>
+              <p>
+                <strong>Rekening Donasi:</strong>{" "}
+                {s.nomorRekening
+                  ? `${s.namaBank ?? "-"} ${s.nomorRekening}${s.namaPemilikRekening ? ` a.n. ${s.namaPemilikRekening}` : ""}`
+                  : "Belum diatur (belum tampil di form donasi uang publik)"}
               </p>
               <p>
                 <strong>Statistik:</strong> {s._count.pengungsi}/{s.kapasitasTampung} Pengungsi •{" "}

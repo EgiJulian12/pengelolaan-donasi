@@ -25,14 +25,11 @@ const TILE = 256;
 const MIN_ZOOM = 5;
 const MAX_ZOOM = 18;
 
-// Sumber tile peta asli (Web Mercator). Server OSM utama memblokir banyak klien
-// non-browser, jadi pakai mirror OSM Jerman sebagai utama dengan cadangan Esri.
+// Sumber tile peta asli (Web Mercator), dicoba berurutan:
+// 1) Esri World Street Map — cepat, tidak rate-limit ketat untuk pemakaian interaktif
+// 2) Esri World Topo Map — cadangan visual berbeda dari server yang sama
+// 3) OpenStreetMap DE — cadangan terakhir
 const TILE_PROVIDERS: { name: string; attribution: string; url: (z: number, x: number, y: number) => string }[] = [
-  {
-    name: "OpenStreetMap DE",
-    attribution: "© OpenStreetMap contributors",
-    url: (z, x, y) => `https://tile.openstreetmap.de/${z}/${x}/${y}.png`,
-  },
   {
     name: "Esri World Street Map",
     attribution: "© Esri, HERE, Garmin, © OpenStreetMap contributors",
@@ -44,6 +41,11 @@ const TILE_PROVIDERS: { name: string; attribution: string; url: (z: number, x: n
     attribution: "© Esri, HERE, Garmin, © OpenStreetMap contributors",
     url: (z, x, y) =>
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
+  },
+  {
+    name: "OpenStreetMap DE",
+    attribution: "© OpenStreetMap contributors",
+    url: (z, x, y) => `https://tile.openstreetmap.de/${z}/${x}/${y}.png`,
   },
 ];
 
@@ -274,6 +276,7 @@ export function JavaRadarMap({ nodes, selectedId, onSelect, is3D }: JavaRadarMap
     [is3D]
   );
 
+  // Saat zoom dimulai, siapkan animasi halus antar level tile.
   const zoomByCenter = useCallback(
     (delta: number) => {
       const v = viewRef.current;
@@ -377,55 +380,151 @@ export function JavaRadarMap({ nodes, selectedId, onSelect, is3D }: JavaRadarMap
   const [providerIdx, setProviderIdx] = useState(0);
   const provider = TILE_PROVIDERS[Math.min(providerIdx, TILE_PROVIDERS.length - 1)];
 
-  // Tile yang gagal dimuat dilacak lewat state (bukan mutasi DOM) agar aman saat hidrasi
-  const [failedTiles, setFailedTiles] = useState<Set<string>>(() => new Set());
+  // Tile yang gagal dimuat dilacak lewat state (bukan mutasi DOM) agar aman saat hidrasi.
+  // Disimpan bersama jumlah percobaan ulang: tile yang gagal sementara karena jaringan
+  // lambat akan dicoba ulang otomatis (tidak hilang permanen saat zoom).
+  const [failedTiles, setFailedTiles] = useState<Map<string, number>>(() => new Map());
+  const retryTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const retryCountRef = useRef<Map<string, number>>(new Map());
+
+  // Jendela waktu kegagalan: provider dianggap bermasalah HANYA jika banyak tile gagal
+  // dalam waktu singkat (mis. server down/diblokir). Satu-dua tile lambat atau sesekali
+  // gagal tidak boleh memicu pergantian provider, karena itu yang membuat peta
+  // sempat kosong/hilang saat zoom.
+  const failWindowRef = useRef<number[]>([]);
   useEffect(() => {
-    setFailedTiles(new Set());
+    setFailedTiles(new Map());
+    failWindowRef.current = [];
+    retryCountRef.current.clear();
+    const timers = retryTimersRef.current;
+    timers.forEach((t) => clearTimeout(t));
+    timers.clear();
   }, [providerIdx]);
 
-  /* --------------------------------- Tile grid ---------------------------------- */
-  const { tiles } = useMemo(() => {
-    if (!size.w || !size.h) return { tiles: [] };
-    const tz = clamp(Math.round(view.zoom), MIN_ZOOM, MAX_ZOOM);
-    const sc = Math.pow(2, view.zoom - tz);
-    const n = Math.pow(2, tz);
-    const cxPx = view.x * TILE * n;
-    const cyPx = view.y * TILE * n;
-    const left = cxPx - size.w / (2 * sc);
-    const top = cyPx - size.h / (2 * sc);
-    const minTx = Math.floor(left / TILE);
-    const maxTx = Math.floor((left + size.w / sc) / TILE);
-    const minTy = Math.max(0, Math.floor(top / TILE));
-    const maxTy = Math.min(n - 1, Math.floor((top + size.h / sc) / TILE));
-    const list: { key: string; url: string; left: number; top: number; size: number }[] = [];
-    for (let ty = minTy; ty <= maxTy; ty++) {
-      for (let tx = minTx; tx <= maxTx; tx++) {
-        const wx = ((tx % n) + n) % n;
-        list.push({
-          key: `${providerIdx}-${tz}-${wx}-${ty}`,
-          url: provider.url(tz, wx, ty),
-          left: (tx * TILE - left) * sc,
-          top: (ty * TILE - top) * sc,
-          size: TILE * sc + 0.6,
-        });
-      }
-    }
-    return { tiles: list };
-  }, [view, size, provider, providerIdx]);
+  // Bersihkan timer retry saat unmount
+  useEffect(() => {
+    const timers = retryTimersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
-  // Jika beberapa tile gagal (provider diblokir/down), pindah ke provider cadangan
-  const failCountRef = useRef(0);
-  const handleTileError = (key: string) => {
+  /* --------------------------------- Tile grid ---------------------------------- */
+  // Petakan tile yang sedang terlihat pada level zoom `tz` (integer) untuk viewport w x h.
+  const tilesForZoom = useCallback(
+    (tzRaw: number, v: { x: number; y: number; zoom: number }, w: number, h: number, pad = 0) => {
+      const tz = clamp(tzRaw, MIN_ZOOM, MAX_ZOOM);
+      const sc = Math.pow(2, v.zoom - tz);
+      const n = Math.pow(2, tz);
+      const cxPx = v.x * TILE * n;
+      const cyPx = v.y * TILE * n;
+      const left = cxPx - (w + pad * TILE) / (2 * sc);
+      const top = cyPx - (h + pad * TILE) / (2 * sc);
+      const minTx = Math.floor(left / TILE);
+      const maxTx = Math.floor((left + (w + pad * TILE) / sc) / TILE);
+      const minTy = Math.max(0, Math.floor(top / TILE));
+      const maxTy = Math.min(n - 1, Math.floor((top + (h + pad * TILE) / sc) / TILE));
+      const list: {
+        key: string;
+        url: string;
+        left: number;
+        top: number;
+        size: number;
+      }[] = [];
+      for (let ty = minTy; ty <= maxTy; ty++) {
+        for (let tx = minTx; tx <= maxTx; tx++) {
+          const wx = ((tx % n) + n) % n;
+          list.push({
+            key: `${providerIdx}-${tz}-${wx}-${ty}`,
+            url: provider.url(tz, wx, ty),
+            left: (tx * TILE - left) * sc,
+            top: (ty * TILE - top) * sc,
+            size: TILE * sc + 0.6,
+          });
+        }
+      }
+      return list;
+    },
+    [provider, providerIdx]
+  );
+
+  const tzRound = clamp(Math.round(view.zoom), MIN_ZOOM, MAX_ZOOM);
+  const tzFloor = clamp(Math.floor(view.zoom), MIN_ZOOM, MAX_ZOOM);
+
+  const { tiles, baseTiles } = useMemo(() => {
+    if (!size.w || !size.h) return { tiles: [], baseTiles: [] };
+    const main = tilesForZoom(tzRound, view, size.w, size.h);
+    // Saat zoom berada di paruh atas antara dua level (mis. 8.6), tampilkan level di
+    // bawahnya sebagai lapisan fondasi agar peta tidak pernah kosong selama tile
+    // level baru masih dimuat.
+    const base =
+      tzFloor !== tzRound ? tilesForZoom(tzFloor, view, size.w, size.h) : [];
+    return { tiles: main, baseTiles: base };
+  }, [view, size, tilesForZoom, tzRound, tzFloor]);
+
+  // Preload level tile saat ini + satu level di atas & bawahnya di sekitar viewport.
+  // Tujuannya agar ketika zoom melewati ambang level (x.5), tile level baru sudah ada di
+  // cache browser dan tampil seketika tanpa layar kosong.
+  const preloadedRef = useRef<Set<string>>(new Set());
+  // Hanya dipicu saat level zoom / provider berubah (bukan tiap frame pan) agar tidak
+  // membanjiri jaringan dengan ratusan permintaan gambar.
+  const viewForPreloadRef = useRef(view);
+  viewForPreloadRef.current = view;
+  useEffect(() => {
+    if (!size.w || !size.h) return;
+    const v = viewForPreloadRef.current;
+    const urls = new Set<string>();
+    for (const dz of [-1, 0, 1]) {
+      const z = clamp(v.zoom + dz, MIN_ZOOM, MAX_ZOOM);
+      const tz = Math.round(z);
+      const list = tilesForZoom(tz, { x: v.x, y: v.y, zoom: tz }, size.w, size.h, 1);
+      for (const t of list) urls.add(t.url);
+    }
+    for (const url of urls) {
+      if (preloadedRef.current.has(url)) continue;
+      preloadedRef.current.add(url);
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tzRound, providerIdx, size.w, size.h, tilesForZoom]);
+
+  // Tile yang gagal dicoba ulang SEKALI (dengan remount <img>), lalu jika tetap gagal
+  // disembunyikan (attempts >= 2). Kegagalan sementara tidak membuat tile hilang permanen.
+  const handleTileError = (key: string, url: string) => {
     setFailedTiles((prev) => {
-      if (prev.has(key)) return prev;
-      const next = new Set(prev);
-      next.add(key);
+      const next = new Map(prev);
+      next.set(key, (prev.get(key) ?? 0) + 1);
       return next;
     });
-    failCountRef.current += 1;
-    if (failCountRef.current >= 2 && providerIdx < TILE_PROVIDERS.length - 1) {
-      failCountRef.current = 0;
+    const now = Date.now();
+    const win = failWindowRef.current.filter((t) => now - t < 4000);
+    win.push(now);
+    failWindowRef.current = win;
+    // Butuh >= 6 tile gagal dalam 4 detik untuk pindah ke provider cadangan
+    if (win.length >= 6 && providerIdx < TILE_PROVIDERS.length - 1) {
+      failWindowRef.current = [];
+      preloadedRef.current = new Set();
       setProviderIdx((i) => i + 1);
+      return;
+    }
+    // Jadwalkan retry SATU KALI per tile (hanya jika belum pernah dicoba ulang)
+    if ((retryCountRef.current.get(key) ?? 0) < 1 && !retryTimersRef.current.has(key)) {
+      retryCountRef.current.set(key, 1);
+      const timer = setTimeout(() => {
+        retryTimersRef.current.delete(key);
+        preloadedRef.current.delete(url);
+        setFailedTiles((prev) => {
+          // Jangan remount jika tile sudah gagal 2x (sudah permanen untuk level ini)
+          if ((prev.get(key) ?? 0) !== 1) return prev;
+          const next = new Map(prev);
+          next.delete(key);
+          return next;
+        });
+      }, 1500);
+      retryTimersRef.current.set(key, timer);
     }
   };
 
@@ -462,20 +561,24 @@ export function JavaRadarMap({ nodes, selectedId, onSelect, is3D }: JavaRadarMap
             : "rotateX(0deg) rotateZ(0deg) scale(1)",
         }}
       >
-        {/* Layer tile OpenStreetMap asli + filter hologram */}
+        {/* Layer tile peta asli + filter hologram */}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{ filter: HOLO_TILE_FILTER, opacity: 0.92 }}
         >
-          {tiles.map((t) =>
-            failedTiles.has(t.key) ? null : (
+          {/* Lapisan fondasi (level lebih rendah) — hanya saat zoom di paruh atas */}
+          {baseTiles.map((t) => {
+            const attempts = failedTiles.get(t.key) ?? 0;
+            if (attempts >= 2) return null;
+            return (
               <img
-                key={t.key}
+                key={`base-${t.key}-${attempts}`}
                 src={t.url}
                 alt=""
                 draggable={false}
+                decoding="async"
                 loading="eager"
-                onError={() => handleTileError(t.key)}
+                onError={() => handleTileError(t.key, t.url)}
                 style={{
                   position: "absolute",
                   left: `${t.left}px`,
@@ -483,10 +586,36 @@ export function JavaRadarMap({ nodes, selectedId, onSelect, is3D }: JavaRadarMap
                   width: `${t.size}px`,
                   height: `${t.size}px`,
                   maxWidth: "none",
+                  zIndex: 0,
                 }}
               />
-            )
-          )}
+            );
+          })}
+          {tiles.map((t) => {
+            const attempts = failedTiles.get(t.key) ?? 0;
+            if (attempts >= 2) return null;
+            return (
+              <img
+                // attempts ikut di key agar retry memaksa elemen <img> baru (request ulang)
+                key={`${t.key}-${attempts}`}
+                src={t.url}
+                alt=""
+                draggable={false}
+                decoding="async"
+                loading="eager"
+                onError={() => handleTileError(t.key, t.url)}
+                style={{
+                  position: "absolute",
+                  left: `${t.left}px`,
+                  top: `${t.top}px`,
+                  width: `${t.size}px`,
+                  height: `${t.size}px`,
+                  maxWidth: "none",
+                  zIndex: 1,
+                }}
+              />
+            );
+          })}
         </div>
 
         {/* Lapisan hologram: warna neon, grid, scanline, vignette */}
