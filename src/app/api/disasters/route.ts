@@ -5,17 +5,50 @@ import { configGuard } from "@/lib/spl/guards";
 import { requireAuth } from "@/lib/auth";
 import { handleZodError, jsonError } from "@/lib/api-response";
 
-const CreateDisasterSchema = z.object({
-  namaKejadian: z.string().min(3),
-  jenisBencana: z.string().min(2),
-  tanggalMulai: z.string().min(1),
-  tingkatKeparahan: z.string().min(2),
+const WilayahInputSchema = z.object({
   namaWilayah: z.string().min(2),
   kecamatan: z.string().min(2),
   kabupatenKota: z.string().min(2),
   provinsi: z.string().min(2),
   kondisiAksesJalan: z.string().min(2),
 });
+
+const CreateDisasterSchema = z
+  .object({
+    namaKejadian: z.string().min(3),
+    jenisBencana: z.string().min(2),
+    tanggalMulai: z.string().min(1),
+    tingkatKeparahan: z.string().min(2),
+    wilayah: WilayahInputSchema.optional(),
+    namaWilayah: z.string().min(2).optional(),
+    kecamatan: z.string().min(2).optional(),
+    kabupatenKota: z.string().min(2).optional(),
+    provinsi: z.string().min(2).optional(),
+    kondisiAksesJalan: z.string().min(2).optional(),
+  })
+  .transform((data, ctx) => {
+    const w = data.wilayah ?? {
+      namaWilayah: data.namaWilayah,
+      kecamatan: data.kecamatan,
+      kabupatenKota: data.kabupatenKota,
+      provinsi: data.provinsi,
+      kondisiAksesJalan: data.kondisiAksesJalan,
+    };
+    const parsedWilayah = WilayahInputSchema.safeParse(w);
+    if (!parsedWilayah.success) {
+      for (const issue of parsedWilayah.error.issues) {
+        ctx.addIssue(issue);
+      }
+      return z.NEVER;
+    }
+    return {
+      namaKejadian: data.namaKejadian,
+      jenisBencana: data.jenisBencana,
+      tanggalMulai: data.tanggalMulai,
+      tingkatKeparahan: data.tingkatKeparahan,
+      wilayah: parsedWilayah.data,
+    };
+  });
 
 const PatchDisasterSchema = z.object({
   id: z.string().min(1),
@@ -72,11 +105,11 @@ export async function POST(request: NextRequest) {
       });
       const wilayah = await tx.wilayah.create({
         data: {
-          namaWilayah: d.namaWilayah,
-          kecamatan: d.kecamatan,
-          kabupatenKota: d.kabupatenKota,
-          provinsi: d.provinsi,
-          kondisiAksesJalan: d.kondisiAksesJalan,
+          namaWilayah: d.wilayah.namaWilayah,
+          kecamatan: d.wilayah.kecamatan,
+          kabupatenKota: d.wilayah.kabupatenKota,
+          provinsi: d.wilayah.provinsi,
+          kondisiAksesJalan: d.wilayah.kondisiAksesJalan,
         },
       });
       await tx.bencanaWilayah.create({
