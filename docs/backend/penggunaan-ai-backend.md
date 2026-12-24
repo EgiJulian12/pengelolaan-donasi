@@ -1,0 +1,98 @@
+# Dokumentasi Penggunaan AI — Pengembangan Backend PoskoLog
+
+Dokumen ini mencatat secara rinci pemanfaatan *Artificial Intelligence* (AI) selama proses audit, perencanaan, implementasi, pengujian, hingga *debugging* integrasi backend **PoskoLog**. Untuk spesifikasi teknis dan arsitektur backend yang dihasilkan, lihat [dokumentasi-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/dokumentasi-backend.md).
+
+---
+
+## 1. Model AI yang Digunakan
+
+- **Model AI:** **Gemini Hydrogen (Medium)**
+- **Peran dalam Proyek:** Bertindak sebagai *Senior Backend & Systems Architect* dan *Backend Implementation Agent* yang melakukan audit codebase berbasis bukti, menyusun rencana implementasi bertahap, menulis skema Prisma, modul SPL, seluruh REST API `/api/*`, *unit test* Vitest, serta menelusuri bug integrasi antarmuka.
+
+---
+
+## 2. Penjelasan Tools & Agent Harness
+
+Pengembangan backend dijalankan menggunakan **Antigravity AI Coding Agent** dengan *built-in tools* berikut:
+
+| Nama Tool | Kategori | Penjelasan & Penggunaan Konkret di Proyek |
+| :--- | :--- | :--- |
+| **`read_file`** | Inspeksi Kode & Dokumen | Membaca `docs/SRS.md`, `docs/api.md`, `docs/arsitektur.md`, `docs/planning.md`, `package.json`, `docker-compose.yml`, `config/products/*.json`, serta seluruh halaman UI di `src/app/` dan `src/components/` agar kontrak JSON backend cocok dengan kebutuhan frontend. |
+| **`write_file`** | Pembuatan File Baru | Membuat artifact audit & rencana implementasi, `prisma/schema.prisma`, `prisma/seed.ts`, modul `src/lib/*`, 17 route handler di `src/app/api/*`, `src/middleware.ts`, `src/instrumentation.ts`, file pengujian Vitest, dan dokumentasi di `docs/backend/`. |
+| **`edit_file`** | Modifikasi File Terarah | Mengubah `src/instrumentation.ts` (menggunakan *dynamic import* agar tidak masuk Edge bundle), memindahkan helper domain dari `route.ts` ke `src/lib/domain-helpers.ts` agar lolos Next.js typecheck, serta memperbarui skema Zod di `src/app/api/disasters/route.ts`. |
+| **`run_command`** | Eksekusi Terminal (PowerShell) | Menjalankan perintah inspeksi *read-only* (`Get-ChildItem`, `Select-String`, `git status`, `Test-NetConnection`), generate Prisma (`npm run db:generate`), pemeriksaan tipe (`npx tsc --noEmit`), *production build* (`npm run build`), dan pengujian otomatis (`npm test`). |
+| **`update_steps`** | Manajemen Progres | Menampilkan daftar langkah terstruktur (6 fase implementasi) beserta status progres (`pending`, `in_progress`, `done`). |
+| **`update_focus`** | Pelaporan Status | Memperbarui ringkasan aktivitas saat beralih antar-fase (audit, penulisan skema, API, build, dan pengujian). |
+| **`manage_task`** | Manajemen Background Task | Membatalkan atau mengelola perintah terminal yang berjalan di latar belakang bila diperlukan. |
+
+---
+
+## 3. Skill & Alur Kerja (*Workflow*)
+
+Pada sesi pengembangan backend ini tidak ada *plugin/skill* eksternal tambahan yang diaktifkan; seluruh pekerjaan mengikuti **3 tahap alur kerja terstruktur**:
+1. **Audit Teknis *Read-Only*** ([audit_backend_srs.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/audit_backend_srs.md)) — Memverifikasi kondisi codebase aktual terhadap `docs/SRS.md` tanpa mengubah repositori.
+2. **Perencanaan Bertahap dengan Checkpoint Persetujuan** ([implementation_plan.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/implementation_plan.md)) — Menyusun 6 fase berurutan sesuai dependensi teknis sebelum menulis kode.
+3. **Implementasi, Verifikasi Build/Test & Debugging Integrasi** — Membangun kode per fase, memverifikasi dengan `npm run build` dan `npm test`, serta memperbaiki ketidaksesuaian kontrak UI-API.
+
+---
+
+## 4. Lampiran Percakapan dengan AI (Dari Awal Pembahasan Backend)
+
+Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil respons AI) sejak awal pembahasan audit hingga implementasi dan dokumentasi backend:
+
+### Sesi 1 — Audit Teknis & Crosscheck SRS vs Codebase
+- **Prompt Pengguna:**
+  > *Role: Senior Backend & Systems Architect. Pelajari seluruh codebase untuk memetakan progres dan kondisi sistem saat ini, lalu pelajari spesifikasi backend di `docs/SRS.md` (serta `docs/api.md`, `docs/arsitektur.md`, `docs/planning.md`). Lakukan crosscheck menyeluruh dalam mode READ-ONLY dan sajikan hasilnya dalam Artifact laporan analisis.*
+- **Respons & Hasil AI:**
+  - AI memeriksa `package.json`, `docker-compose.yml`, `config/products/*.json`, seluruh `src/app/` dan `src/components/`.
+  - Ditemukan bahwa seluruh halaman frontend sudah ada, namun layer backend (`prisma/`, `src/app/api/`, `src/lib/`, `src/instrumentation.ts`, `src/middleware.ts`, dan test Vitest) belum ada di repositori.
+  - AI menghasilkan artifact [audit_backend_srs.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/audit_backend_srs.md) dan mengajukan 4 pertanyaan terbuka sebelum tahap *planning*.
+
+---
+
+### Sesi 2 — Penyusunan Rencana Implementasi Bertahap
+- **Prompt Pengguna:**
+  > *Lanjutkan dari hasil Artifact crosscheck SRS vs codebase pada sesi ini. Susun Artifact Rencana Implementasi (Implementation Plan) untuk melanjutkan pengembangan backend proyek ini secara bertahap (fase demi fase) hingga siap terintegrasi penuh dengan frontend yang sudah ada. Mode PLANNING ONLY.*
+- **Respons & Hasil AI:**
+  - AI menyusun rencana 6 fase berurutan pada [implementation_plan.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/implementation_plan.md):
+    1. Fase 1: Pondasi SPL, Konfigurasi Produk & Skema Database (`prisma/`, `src/lib/spl/`, `src/instrumentation.ts`).
+    2. Fase 2: Autentikasi, Sesi, RBAC, Config API & i18n Core (`src/lib/auth.ts`, `src/middleware.ts`, `/api/config`, `/api/auth/*`, `/api/users`).
+    3. Fase 3: Core Domain APIs (`/api/disasters`, `/api/shelters`, `/api/refugees`, `/api/items`, `/api/donations`, `/api/distributions`).
+    4. Fase 4: Fitur Variabel Lanjutan, Pelaporan & Portal Publik (`/api/needs`, `/api/procurements`, `/api/reports/*`, `/api/public/*`).
+    5. Fase 5: Integrasi Frontend, Penyesuaian Mock & Hardening.
+    6. Fase 6: Pengujian Otomatis Vitest & Verifikasi Multi-Varian SPL.
+
+---
+
+### Sesi 3 — Persetujuan Rencana & Eksekusi Implementasi (Fase 1–6)
+- **Aksi Pengguna:**
+  > *User menyetujui dokumen `implementation_plan.md`.*
+- **Respons & Hasil AI:**
+  - AI mengimplementasikan seluruh Fase 1–6 secara berurutan:
+    - Membuat `prisma/schema.prisma` (18 entitas & 9 enum) dan `prisma/seed.ts`.
+    - Membuat modul SPL (`types.ts`, `validator.ts`, `guards.ts`, `scope.ts`, `instrumentation.ts`), `auth.ts`, `middleware.ts`, `i18n.ts`, `needs-sync.ts`, dan `domain-helpers.ts`.
+    - Membuat 17 grup endpoint REST API di `src/app/api/*`.
+    - Membuat 2 file test Vitest (`validator.test.ts` & `business-rules.test.ts`).
+    - Memperbaiki error build Webpack (`node:fs` di Edge runtime via *dynamic import* di `src/instrumentation.ts`) dan error tipe Next.js Route Handler (memindahkan `computeExpiryStatus` & `getAvailableCashBalance` ke `src/lib/domain-helpers.ts`).
+    - Verifikasi akhir: `npm run build` lulus (exit code `0`) dan `npm test` lulus (11/11 pengujian lulus).
+
+---
+
+### Sesi 4 — Penelusuran Bug Integrasi UI (`POST /api/disasters` 400 Bad Request)
+- **Prompt Pengguna:**
+  > `telusuri error ini di halaman dashboard/shelters, error dari api/disasters 400 bad request` *(disertai tangkapan layar UI yang menampilkan pesan: `namaWilayah: Required; kecamatan: Required; kabupatenKota: Required; provinsi: Required; kondisiAksesJalan: Required`)*
+- **Respons & Hasil AI:**
+  - AI memeriksa `src/app/dashboard/shelters/page.tsx` dan menemukan bahwa frontend mengirim data wilayah sebagai objek bersarang `wilayah: { ... }`, sedangkan `CreateDisasterSchema` di `src/app/api/disasters/route.ts` mengharapkan field *flat* di level atas.
+  - AI memperbarui `CreateDisasterSchema` agar menerima baik objek bersarang `wilayah: { ... }` maupun format *flat*, lalu memverifikasi dengan `npx tsc --noEmit` (exit code `0`).
+
+---
+
+### Sesi 5 — Penyusunan Dokumentasi Backend & Penggunaan AI
+- **Prompt Pengguna 1:**
+  > `buatkan dokumentasi backend yang telah dikerjakan berdasarkan kebutuhan dan penggunaan ai (model, tools dan skill yg telah digunakan untuk pengembangan backend ini, simpan di docs/backend`
+- **Prompt Pengguna 2:**
+  > `pisahkan penggunaan ai menjadi dokumentasi sendiri, jelaskan model tools yang digunakan, serta lampirkan percakapan dengan ai dari awal pembahasan pengembangan backend ini`
+- **Respons & Hasil AI:**
+  - AI memisahkan dokumentasi menjadi dua file terstruktur di `docs/backend/`:
+    - [dokumentasi-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/dokumentasi-backend.md) — Dokumentasi teknis backend berdasarkan SRS.
+    - [penggunaan-ai-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/penggunaan-ai-backend.md) — Dokumentasi khusus model AI, penjelasan detail *tools*, *workflow*, serta lampiran percakapan dari awal pembahasan pengembangan backend.
