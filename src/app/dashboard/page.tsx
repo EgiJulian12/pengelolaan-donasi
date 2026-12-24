@@ -1,0 +1,236 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Users,
+  Package,
+  HeartHandshake,
+  Truck,
+  AlertTriangle,
+  Wallet,
+  Building2,
+} from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+} from "recharts";
+import { useSpl } from "@/components/spl-provider";
+import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+
+interface SummaryData {
+  totalPosko: number;
+  totalPengungsi: number;
+  totalRentan: number;
+  totalStokUnit: number;
+  totalDonasiBarang: number;
+  totalDistribusi: number;
+  totalDonasiUang: number;
+  totalPengadaan: number;
+  expiringSoonCount: number;
+  stokChart: { kategori: string; jumlah: number }[];
+  recentDistributions?: {
+    id: string;
+    jumlahDisalurkan: number;
+    tanggalWaktuDistribusi: string;
+    stok: { barangLogistik: { namaBarang: string; satuanDasar: string }; posko: { namaPosko: string } };
+    pengungsi: { namaLengkap: string; kelompokRentan: string };
+    petugas: { namaLengkap: string };
+  }[];
+}
+
+export default function DashboardPage() {
+  const { config, user } = useSpl();
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+
+  useEffect(() => {
+    fetch("/api/reports/summary")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSummary(d?.summary ?? null))
+      .catch(() => setSummary(null));
+  }, []);
+
+  const f = config?.features;
+
+  const kpis = [
+    {
+      label: "Total Pengungsi",
+      value: summary?.totalPengungsi ?? 0,
+      sub: f?.vulnerablePriority ? `${summary?.totalRentan ?? 0} kelompok rentan` : "Terdata di posko",
+      icon: Users,
+      color: "text-sky-600 bg-sky-50",
+    },
+    {
+      label: "Total Stok Logistik",
+      value: `${summary?.totalStokUnit ?? 0} unit`,
+      sub: `${summary?.totalDonasiBarang ?? 0} penerimaan barang`,
+      icon: Package,
+      color: "text-emerald-600 bg-emerald-50",
+    },
+    {
+      label: "Total Distribusi",
+      value: `${summary?.totalDistribusi ?? 0} transaksi`,
+      sub: "Penyaluran ke pengungsi",
+      icon: Truck,
+      color: "text-violet-600 bg-violet-50",
+    },
+    ...(f?.cashDonation
+      ? [
+          {
+            label: "Saldo Donasi Uang",
+            value: `Rp${((summary?.totalDonasiUang ?? 0) - (summary?.totalPengadaan ?? 0)).toLocaleString("id-ID")}`,
+            sub: `Masuk Rp${(summary?.totalDonasiUang ?? 0).toLocaleString("id-ID")}`,
+            icon: Wallet,
+            color: "text-amber-600 bg-amber-50",
+          },
+        ]
+      : [
+          {
+            label: "Posko Aktif",
+            value: summary?.totalPosko ?? 1,
+            sub: f?.shelterScale === "SINGLE" ? "Mode Posko Tunggal" : "Mode Multi-Posko",
+            icon: Building2,
+            color: "text-amber-600 bg-amber-50",
+          },
+        ]),
+  ];
+
+  return (
+    <div className="space-y-6">
+      <FadeIn className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Selamat datang, {user?.namaLengkap}
+          </h1>
+          <p className="text-sm text-slate-500">
+            Ringkasan operasional tanggap darurat pada varian{" "}
+            <span className="font-semibold text-emerald-700">{config?.name}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <StatusBadge label={`Skala: ${f?.shelterScale ?? "SINGLE"}`} tone="emerald" />
+          <StatusBadge label={`Bahasa: ${f?.language?.toUpperCase() ?? "ID"}`} tone="blue" />
+          {f?.publicPortal && <StatusBadge label="Portal Transparansi Aktif" tone="blue" />}
+          {f?.procurement && <StatusBadge label="Pengadaan Aktif" tone="purple" />}
+          {f?.digitalSignature && <StatusBadge label="TTD Digital" tone="amber" />}
+        </div>
+      </FadeIn>
+
+      {f?.expiryTracking && (summary?.expiringSoonCount ?? 0) > 0 && (
+        <FadeIn delay={0.05}>
+          <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+            <span>
+              <strong>Peringatan Kedaluwarsa (FR-LOG-02):</strong> Terdapat{" "}
+              <strong>{summary?.expiringSoonCount}</strong> item stok yang mendekati tanggal
+              kedaluwarsa (≤ 14 hari). Segera prioritaskan penyalurannya!
+            </span>
+          </div>
+        </FadeIn>
+      )}
+
+      {/* KPI Cards */}
+      <FadeIn delay={0.08} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((k) => {
+          const Icon = k.icon;
+          return (
+            <GlassCard key={k.label}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">{k.label}</p>
+                  <p className="mt-1.5 text-2xl font-bold text-slate-900">{k.value}</p>
+                  <p className="mt-1 text-xs text-slate-500">{k.sub}</p>
+                </div>
+                <div className={`rounded-xl p-2.5 ${k.color}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+              </div>
+            </GlassCard>
+          );
+        })}
+      </FadeIn>
+
+      {/* Chart */}
+      <FadeIn delay={0.14}>
+        <GlassCard hover={false}>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Distribusi Stok per Kategori Barang
+              </h2>
+              <p className="text-xs text-slate-500">
+                Visualisasi ketersediaan stok logistik terkini (FR-REP-01)
+              </p>
+            </div>
+            <HeartHandshake className="h-5 w-5 text-emerald-600" />
+          </div>
+          <div className="h-72 w-full">
+            {summary?.stokChart?.length ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={summary.stokChart}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="kategori" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar dataKey="jumlah" fill="#059669" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                Belum ada data stok untuk ditampilkan.
+              </div>
+            )}
+          </div>
+        </GlassCard>
+      </FadeIn>
+
+      {/* Riwayat distribusi terkini (FR-REP-01) */}
+      <FadeIn delay={0.18}>
+        <GlassCard hover={false}>
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Riwayat Distribusi Terkini</h2>
+              <p className="text-xs text-slate-500">5 penyaluran bantuan terakhir ke pengungsi</p>
+            </div>
+            <Truck className="h-5 w-5 text-violet-600" />
+          </div>
+          <div className="space-y-2.5">
+            {summary?.recentDistributions?.length ? (
+              summary.recentDistributions.map((d) => (
+                <div
+                  key={d.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      {d.stok.barangLogistik.namaBarang} ({d.jumlahDisalurkan}{" "}
+                      {d.stok.barangLogistik.satuanDasar}) → {d.pengungsi.namaLengkap}
+                    </p>
+                    <p className="mt-0.5 text-slate-500">
+                      {d.stok.posko.namaPosko} • Penyalur: {d.petugas.namaLengkap}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {new Date(d.tanggalWaktuDistribusi).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-slate-400">Belum ada riwayat distribusi.</p>
+            )}
+          </div>
+        </GlassCard>
+      </FadeIn>
+    </div>
+  );
+}
