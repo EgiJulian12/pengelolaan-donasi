@@ -1,0 +1,349 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// Enumerasi Domain PoskoLog (9 Enum — SRS §3.2)
+// ==========================================
+
+enum RolePetugas {
+  PANITIA
+  CONTACT_PERSON
+  RELAWAN
+}
+
+enum StatusPosko {
+  AKTIF
+  PENUH
+  TUTUP
+}
+
+enum KelompokRentan {
+  TIDAK_ADA
+  BALITA
+  LANSIA
+  IBU_HAMIL
+  DISABILITAS
+  SAKIT_KRONIS
+}
+
+enum JenisDonatur {
+  INDIVIDU
+  KOMUNITAS
+  LEMBAGA_USAHA
+  PEMERINTAH
+}
+
+enum JenisDonasi {
+  BARANG
+  UANG
+}
+
+enum KondisiBarang {
+  LAYAK
+  PERLU_SORTIR
+  RUSAK
+}
+
+enum TingkatPrioritas {
+  KRITIS
+  TINGGI
+  SEDANG
+  RENDAH
+}
+
+enum StatusPemenuhan {
+  BELUM_TERPENUHI
+  TERPENUHI_SEBAGIAN
+  TERPENUHI
+}
+
+enum StatusPengiriman {
+  DIPESAN
+  DALAM_PENGIRIMAN
+  DITERIMA
+}
+
+// ==========================================
+// 18 Kelas Domain PoskoLog (SRS §3.1)
+// ==========================================
+
+model Bencana {
+  id               String           @id @default(cuid())
+  namaKejadian     String
+  jenisBencana     String
+  tanggalMulai     DateTime
+  tingkatKeparahan String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  wilayah BencanaWilayah[]
+  posko   Posko[]
+}
+
+model Wilayah {
+  id                String           @id @default(cuid())
+  namaWilayah       String
+  kecamatan         String
+  kabupatenKota     String
+  provinsi          String
+  kondisiAksesJalan String
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  bencana BencanaWilayah[]
+  posko   Posko[]
+}
+
+model BencanaWilayah {
+  bencanaId String
+  wilayahId String
+
+  bencana Bencana @relation(fields: [bencanaId], references: [id], onDelete: Cascade)
+  wilayah Wilayah @relation(fields: [wilayahId], references: [id], onDelete: Cascade)
+
+  @@id([bencanaId, wilayahId])
+}
+
+model Posko {
+  id                String      @id @default(cuid())
+  namaPosko         String
+  alamatLokasi      String
+  tanggalDidirikan  DateTime    @default(now())
+  kapasitasTampung  Int
+  statusOperasional StatusPosko @default(AKTIF)
+  bencanaId         String
+  wilayahId         String
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  bencana          Bencana            @relation(fields: [bencanaId], references: [id], onDelete: Cascade)
+  wilayah          Wilayah            @relation(fields: [wilayahId], references: [id], onDelete: Cascade)
+  pengungsi        Pengungsi[]
+  petugas          Petugas[]
+  stok             Stok[]
+  kebutuhanBantuan KebutuhanBantuan[]
+  donasi           Donasi[]
+  pengadaan        Pengadaan[]
+}
+
+model Pengungsi {
+  id               String         @id @default(cuid())
+  namaLengkap      String
+  nomorIdentitas   String
+  usia             Int
+  jenisKelamin     String
+  kelompokRentan   KelompokRentan @default(TIDAK_ADA)
+  kondisiKesehatan String
+  poskoId          String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  posko      Posko        @relation(fields: [poskoId], references: [id], onDelete: Cascade)
+  distribusi Distribusi[]
+}
+
+model Petugas {
+  id                        String        @id @default(cuid())
+  namaLengkap               String
+  email                     String        @unique
+  passwordHash              String
+  nomorTelepon              String
+  asalKomunitasAtauInstansi String
+  jadwalShift               String
+  roles                     RolePetugas[]
+  aktif                     Boolean       @default(true)
+  poskoId                   String?
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  posko         Posko?         @relation(fields: [poskoId], references: [id], onDelete: SetNull)
+  panitia       Panitia?
+  contactPerson ContactPerson?
+  relawan       Relawan?
+  donasi        Donasi[]
+  distribusi    Distribusi[]
+}
+
+model Panitia {
+  id                 String  @id @default(cuid())
+  petugasId          String  @unique
+  jabatanKepanitiaan String?
+  wewenangPengadaan  String?
+
+  petugas Petugas @relation(fields: [petugasId], references: [id], onDelete: Cascade)
+}
+
+model ContactPerson {
+  id                 String  @id @default(cuid())
+  petugasId          String  @unique
+  saluranKomunikasi  String?
+  jamSiaga           String?
+  areaLayananDonatur String?
+
+  petugas Petugas @relation(fields: [petugasId], references: [id], onDelete: Cascade)
+}
+
+model Relawan {
+  id                String  @id @default(cuid())
+  petugasId         String  @unique
+  areaTugasLapangan String?
+  keahlianKhusus    String?
+
+  petugas Petugas @relation(fields: [petugasId], references: [id], onDelete: Cascade)
+}
+
+model Donatur {
+  id           String       @id @default(cuid())
+  namaDonatur  String
+  jenisDonatur JenisDonatur @default(INDIVIDU)
+  nomorKontak  String
+  alamatAsal   String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  donasi Donasi[]
+}
+
+model Donasi {
+  id                String      @id @default(cuid())
+  tanggalTerima     DateTime    @default(now())
+  nomorTandaTerima  String      @unique
+  catatanPenerimaan String?
+  jenisDonasi       JenisDonasi
+  poskoId           String
+  donaturId         String
+  petugasId         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  posko   Posko         @relation(fields: [poskoId], references: [id], onDelete: Cascade)
+  donatur Donatur       @relation(fields: [donaturId], references: [id], onDelete: Cascade)
+  petugas Petugas?      @relation(fields: [petugasId], references: [id], onDelete: SetNull)
+  barang  DonasiBarang?
+  uang    DonasiUang?
+}
+
+model DonasiBarang {
+  id                 String        @id @default(cuid())
+  donasiId           String        @unique
+  barangLogistikId   String
+  jumlahBarang       Int
+  satuan             String
+  kondisiKelayakan   KondisiBarang
+  tanggalKedaluwarsa DateTime?
+
+  donasi         Donasi         @relation(fields: [donasiId], references: [id], onDelete: Cascade)
+  barangLogistik BarangLogistik @relation(fields: [barangLogistikId], references: [id], onDelete: Restrict)
+}
+
+model DonasiUang {
+  id             String @id @default(cuid())
+  donasiId       String @unique
+  nominalUang    Int
+  mataUang       String @default("IDR")
+  caraPenyerahan String
+  peruntukanDana String
+
+  donasi Donasi @relation(fields: [donasiId], references: [id], onDelete: Cascade)
+}
+
+model BarangLogistik {
+  id                     String   @id @default(cuid())
+  namaBarang             String   @unique
+  kategoriBarang         String
+  satuanDasar            String
+  apakahMudahKedaluwarsa Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  stok             Stok[]
+  donasiBarang     DonasiBarang[]
+  kebutuhanBantuan KebutuhanBantuan[]
+  pengadaan        Pengadaan[]
+}
+
+model Stok {
+  id                         String   @id @default(cuid())
+  poskoId                    String
+  barangLogistikId           String
+  jumlahTersedia             Int      @default(0)
+  lokasiPenyimpanan          String   @default("Gudang Utama Posko")
+  tanggalKedaluwarsaTerdekat DateTime?
+  tanggalPemeriksaanTerakhir DateTime @default(now())
+
+  posko          Posko          @relation(fields: [poskoId], references: [id], onDelete: Cascade)
+  barangLogistik BarangLogistik @relation(fields: [barangLogistikId], references: [id], onDelete: Restrict)
+  distribusi     Distribusi[]
+
+  @@unique([poskoId, barangLogistikId])
+}
+
+model KebutuhanBantuan {
+  id                  String           @id @default(cuid())
+  poskoId             String
+  barangLogistikId    String
+  tanggalIdentifikasi DateTime         @default(now())
+  jumlahDibutuhkan    Int
+  tingkatPrioritas    TingkatPrioritas
+  statusPemenuhan     StatusPemenuhan  @default(BELUM_TERPENUHI)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  posko          Posko          @relation(fields: [poskoId], references: [id], onDelete: Cascade)
+  barangLogistik BarangLogistik @relation(fields: [barangLogistikId], references: [id], onDelete: Restrict)
+  pengadaan      Pengadaan[]
+}
+
+model Pemasok {
+  id          String   @id @default(cuid())
+  namaPemasok String   @unique
+  jenisUsaha  String
+  alamatToko  String
+  nomorKontak String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  pengadaan Pengadaan[]
+}
+
+model Pengadaan {
+  id                     String           @id @default(cuid())
+  poskoId                String
+  pemasokId              String
+  barangLogistikId       String
+  kebutuhanBantuanId     String?
+  tanggalPengadaan       DateTime         @default(now())
+  jumlahDibeli           Int
+  totalBiaya             Int
+  nomorNotaPembelian     String           @unique
+  statusPengirimanBarang StatusPengiriman @default(DIPESAN)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  posko            Posko             @relation(fields: [poskoId], references: [id], onDelete: Cascade)
+  pemasok          Pemasok           @relation(fields: [pemasokId], references: [id], onDelete: Restrict)
+  barangLogistik   BarangLogistik    @relation(fields: [barangLogistikId], references: [id], onDelete: Restrict)
+  kebutuhanBantuan KebutuhanBantuan? @relation(fields: [kebutuhanBantuanId], references: [id], onDelete: SetNull)
+}
+
+model Distribusi {
+  id                          String   @id @default(cuid())
+  stokId                      String
+  pengungsiId                 String
+  petugasId                   String
+  tanggalWaktuDistribusi      DateTime @default(now())
+  jumlahDisalurkan            Int
+  keteranganPenyaluran        String?
+  tandaTanganAtauParafPenerima String?
+  createdAt                   DateTime @default(now())
+
+  stok      Stok      @relation(fields: [stokId], references: [id], onDelete: Restrict)
+  pengungsi Pengungsi @relation(fields: [pengungsiId], references: [id], onDelete: Cascade)
+  petugas   Petugas   @relation(fields: [petugasId], references: [id], onDelete: Restrict)
+}
