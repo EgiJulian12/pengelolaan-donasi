@@ -1,0 +1,19 @@
+{
+  "id": "posko-terpadu",
+  "name": "PoskoLog — Posko Utama Terpadu (P2)",
+  "tagline": "Solusi lengkap multi-posko dengan donasi uang, pengadaan pemasok, pemantauan kedaluwarsa, tanda tangan digital, dan portal transparansi.",
+  "features": {
+    "cashDonation": true,
+    "contactPerson": true,
+    "needsAssessment": true,
+    "procurement": true,
+    "expiryTracking": true,
+    "digitalSignature": true,
+    "recordRecipient": true,
+    "vulnerablePriority": true,
+    "csvExport": true,
+    "publicPortal": true,
+    "shelterScale": "MULTI",
+    "language": "id"
+  }
+}

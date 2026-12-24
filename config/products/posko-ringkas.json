@@ -1,0 +1,19 @@
+{
+  "id": "posko-ringkas",
+  "name": "PoskoLog — Posko Darurat Ringkas (P1)",
+  "tagline": "Pengelolaan donasi barang, stok dasar, pengungsi, dan distribusi cepat untuk posko darurat skala kecil.",
+  "features": {
+    "cashDonation": false,
+    "contactPerson": false,
+    "needsAssessment": false,
+    "procurement": false,
+    "expiryTracking": false,
+    "digitalSignature": false,
+    "recordRecipient": true,
+    "vulnerablePriority": false,
+    "csvExport": false,
+    "publicPortal": false,
+    "shelterScale": "SINGLE",
+    "language": "id"
+  }
+}

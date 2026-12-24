@@ -1,0 +1,19 @@
+{
+  "id": "posko-ngo",
+  "name": "PoskoLog — NGO Logistics Hub (P3)",
+  "tagline": "Single-shelter humanitarian logistics with cash procurement, expiry alerts, CSV reporting, and public transparency.",
+  "features": {
+    "cashDonation": true,
+    "contactPerson": false,
+    "needsAssessment": true,
+    "procurement": true,
+    "expiryTracking": true,
+    "digitalSignature": false,
+    "recordRecipient": true,
+    "vulnerablePriority": true,
+    "csvExport": true,
+    "publicPortal": true,
+    "shelterScale": "SINGLE",
+    "language": "en"
+  }
+}
