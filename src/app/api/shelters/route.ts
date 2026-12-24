@@ -10,6 +10,9 @@ const CreateShelterSchema = z.object({
   namaPosko: z.string().min(2),
   alamatLokasi: z.string().min(3),
   kapasitasTampung: z.number().int().positive(),
+  namaBank: z.string().optional(),
+  nomorRekening: z.string().optional(),
+  namaPemilikRekening: z.string().optional(),
   bencanaId: z.string().min(1),
   wilayahId: z.string().min(1),
 });
@@ -20,6 +23,9 @@ const PatchShelterSchema = z.object({
   kapasitasTampung: z.number().int().positive().optional(),
   namaPosko: z.string().min(2).optional(),
   alamatLokasi: z.string().min(3).optional(),
+  namaBank: z.string().nullable().optional(),
+  nomorRekening: z.string().nullable().optional(),
+  namaPemilikRekening: z.string().nullable().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -111,6 +117,15 @@ export async function PATCH(request: NextRequest) {
         ...(parsed.data.kapasitasTampung ? { kapasitasTampung: parsed.data.kapasitasTampung } : {}),
         ...(parsed.data.namaPosko ? { namaPosko: parsed.data.namaPosko } : {}),
         ...(parsed.data.alamatLokasi ? { alamatLokasi: parsed.data.alamatLokasi } : {}),
+        ...(parsed.data.namaBank !== undefined
+          ? { namaBank: parsed.data.namaBank?.trim() || null }
+          : {}),
+        ...(parsed.data.nomorRekening !== undefined
+          ? { nomorRekening: parsed.data.nomorRekening?.trim() || null }
+          : {}),
+        ...(parsed.data.namaPemilikRekening !== undefined
+          ? { namaPemilikRekening: parsed.data.namaPemilikRekening?.trim() || null }
+          : {}),
       },
     });
 

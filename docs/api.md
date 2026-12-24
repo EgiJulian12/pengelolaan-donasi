@@ -45,7 +45,7 @@ Kode error yang sering muncul: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, 
 | Metode & Endpoint | Akses | Fitur | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `GET, POST /api/items` | Panitia, Relawan | Inti / Kedaluwarsa | Melihat `Stok` per posko (dengan status `AMAN`/`MENDEKATI`/`KEDALUWARSA`) dan menambah katalog `BarangLogistik`. Flag `apakahMudahKedaluwarsa` hanya disimpan bila fitur `expiryTracking` aktif. |
-| `GET, POST, PATCH /api/donations` | Panitia, ContactPerson | Inti / Donasi Uang | Mencatat `DonasiBarang` (otomatis menambah `Stok` jika `LAYAK`; `tanggalKedaluwarsa` wajib untuk barang mudah kedaluwarsa saat `expiryTracking` aktif) dan `DonasiUang` (jika fitur aktif). `PATCH` memverifikasi kelayakan donasi barang (mis. komitmen donasi publik `PERLU_SORTIR` → `LAYAK` otomatis menambah `Stok`; `LAYAK` bersifat final). |
+| `GET, POST, PATCH /api/donations` | Panitia, ContactPerson | Inti / Donasi Uang | Mencatat `DonasiBarang` (otomatis menambah `Stok` jika `LAYAK`; `tanggalKedaluwarsa` wajib untuk barang mudah kedaluwarsa saat `expiryTracking` aktif) dan `DonasiUang` (jika fitur aktif). Keduanya otomatis berstatus `TERVERIFIKASI`. `PATCH` memverifikasi kelayakan donasi barang (`{ id, kondisiKelayakan }`, mis. `PERLU_SORTIR` → `LAYAK` otomatis menambah `Stok`; `LAYAK` bersifat final) atau memverifikasi pengajuan donasi publik yang berstatus `MENUNGGU_PETUGAS` (`{ id, aksi: "TERIMA", kondisiKelayakan? }` / `{ id, aksi: "TOLAK", catatanVerifikasi? }`). `GET` mengembalikan `{ donations, cashBalance, pendingPublicDonations }`. |
 | `GET, POST, PATCH /api/procurements` | Panitia | Pengadaan ke Pemasok | Mengelola `Pemasok` (payload `POST { type: "SUPPLIER", ... }`) dan `Pengadaan`. `POST` wajib menyertakan `kebutuhanBantuanId` yang cocok dengan posko & barang (`NEED_REQUIRED`/`NEED_MISMATCH`) dan memvalidasi saldo `DonasiUang`. Status `DITERIMA` otomatis menambah `Stok` dan bersifat final (`409 INVALID_STATUS_TRANSITION`). |
 | `GET, POST /api/distributions` | Panitia, Relawan | Inti / TTD Digital | Mencatat `Distribusi` ke `Pengungsi` dan otomatis mengurangi `Stok` secara atomik. `tandaTanganAtauParafPenerima` harus berupa data URL `data:image/...` dan hanya disimpan bila `digitalSignature` aktif. |
 
@@ -79,5 +79,22 @@ Kode error yang sering muncul: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, 
 | `GET /api/reports/summary` | Semua Petugas | Inti | Ringkasan statistik pengungsi, stok, donasi masuk, pengadaan, distribusi, dan `recentDistributions` (5 distribusi terkini). |
 | `GET /api/reports/export.csv` | Panitia | Ekspor Laporan CSV | Mengunduh rekap CSV (`text/csv`) berisi bagian distribusi, penerimaan donasi, stok terkini, dan (bila aktif) kebutuhan bantuan. Mendukung parameter `from` & `to` (ISO/`YYYY-MM-DD`). |
 | `GET, POST, PATCH /api/users` | Panitia | Inti | Mengelola akun `Petugas`, peran (`PANITIA`, `CONTACT_PERSON`, `RELAWAN`), dan atribut spesialisasi (jabatan, wewenang pengadaan, saluran komunikasi, jam siaga, area layanan donatur, area tugas lapangan, keahlian khusus). Peran `CONTACT_PERSON` ditolak `400 FEATURE_DISABLED` bila fitur `contactPerson` nonaktif. |
-| `GET /api/public/overview` | Publik | Portal Transparansi | Ringkasan kebutuhan mendesak, statistik donasi/distribusi, `catalog` barang, `contactPersons` (hanya bila fitur `contactPerson` aktif), dan `features` tanpa data sensitif pengungsi. |
-| `POST /api/public/donate` | Publik | Portal Transparansi | Pengajuan donasi publik (barang wajib menyertakan `barangLogistikId` & `jumlahBarang`; dicatat sebagai `PERLU_SORTIR` untuk diverifikasi petugas). |
+| `GET /api/public/overview` | Publik | Portal Transparansi | Ringkasan kebutuhan mendesak, statistik donasi/distribusi, `catalog` barang, `contactPersons` (hanya bila fitur `contactPerson` aktif), `features`, serta data rekening tujuan donasi (`namaBank`, `nomorRekening`, `namaPemilikRekening`) tiap posko tanpa data sensitif pengungsi. |
+| `POST /api/public/donate` | Publik | Portal Transparansi | Pengajuan donasi publik (barang wajib menyertakan `barangLogistikId` & `jumlahBarang`; dicatat dengan status `MENUNGGU_DONOR` dan donasi barang berstatus `PERLU_SORTIR`). Respons menyertakan `receiptNo` dan, untuk donasi uang, `rekening` tujuan transfer. |
+| `GET /api/public/donate?receiptNo=...` | Publik | Portal Transparansi | Melacak status pengajuan donasi berdasarkan nomor tanda terima (status, detail pengiriman/transfer, hasil verifikasi petugas). |
+| `PATCH /api/public/donate` | Publik | Portal Transparansi | Konfirmasi dari donatur: `{ receiptNo, action: "KONFIRMASI", kurir, nomorResi?, tanggalKirim? }` untuk barang, `{ receiptNo, action: "KONFIRMASI", bankPengirim, namaPengirim, nomorReferensi?, tanggalTransfer? }` untuk uang, atau `{ receiptNo, action: "BATAL" }`. Mengubah status `MENUNGGU_DONOR` → `MENUNGGU_PETUGAS` (atau `DIBATALKAN`). |
+
+### Alur Konfirmasi Donasi Publik
+
+| Status `Donasi.statusKonfirmasi` | Arti | Siapa yang mengubah |
+| :--- | :--- | :--- |
+| `MENUNGGU_DONOR` | Pengajuan dibuat; donor belum mengirim barang / belum transfer | Sistem (saat `POST /api/public/donate`) |
+| `MENUNGGU_PETUGAS` | Donor sudah konfirmasi pengiriman barang (kurir/resi/tanggal) atau transfer (bank/nama pengirim/referensi/tanggal) | Donatur (`PATCH /api/public/donate`) |
+| `TERVERIFIKASI` | Petugas sudah menerima barang di posko (menambah stok bila `LAYAK`) atau memverifikasi dana masuk (menambah saldo) | Petugas (`PATCH /api/donations` dengan `{ id, aksi: "TERIMA", kondisiKelayakan? }`) |
+| `DIBATALKAN` | Pengajuan dibatalkan donatur atau ditolak petugas | Donatur (`action: "BATAL"`) atau Petugas (`aksi: "TOLAK"`) |
+
+Statistik transparansi publik (`totalBarangDiterima`, `totalDonasiUang`) dan saldo dana posko hanya menghitung donasi berstatus `TERVERIFIKASI`. Pencatatan donasi langsung oleh petugas (`POST /api/donations`) otomatis berstatus `TERVERIFIKASI`.
+
+### Konfigurasi Rekening Tujuan Donasi Uang
+
+`PATCH /api/shelters` (dan `POST /api/shelters` untuk posko baru) menerima field opsional `namaBank`, `nomorRekening`, `namaPemilikRekening`. Nilai ini ditampilkan pada form donasi uang di beranda (`/`), Portal Publik (`/portal`), respons `POST /api/public/donate`, dan disimpan sebagai snapshot pada `DonasiUang.rekeningTujuan`.

@@ -27,3 +27,5 @@ next-env.d.ts
 
 # understand-anything skill
 /.ua
+# local backup/migrasi database & skrip pemeriksaan sementara
+/.backup

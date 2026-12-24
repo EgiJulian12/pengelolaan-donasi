@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
   Compass,
   HeartHandshake,
   Layers,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import type { ProductConfig } from "@/lib/spl/types";
 import { JavaRadarMap } from "@/components/map/java-radar-map";
+import { PublicDonateFlow } from "@/components/public-donate-flow";
 
 interface DisasterNode {
   id: string;
@@ -39,6 +39,9 @@ interface DisasterNode {
     alamatLokasi: string;
     kapasitasTampung: number;
     statusOperasional: string;
+    namaBank?: string | null;
+    nomorRekening?: string | null;
+    namaPemilikRekening?: string | null;
     _count: { pengungsi: number };
   }[];
 }
@@ -241,20 +244,11 @@ export default function HomePage() {
     disasterName: string;
     poskoId: string;
     poskoName: string;
+    poskoAlamat: string;
+    namaBank?: string | null;
+    nomorRekening?: string | null;
+    namaPemilikRekening?: string | null;
   } | null>(null);
-  const [donateForm, setDonateForm] = useState({
-    jenisDonasi: "BARANG" as "BARANG" | "UANG",
-    namaDonatur: "",
-    nomorKontak: "",
-    alamatAsal: "",
-    nominalUang: 250000,
-    catatanPenerimaan: "",
-    barangLogistikId: "",
-    jumlahBarang: 1,
-  });
-  const [donateSuccess, setDonateSuccess] = useState("");
-  const [donateError, setDonateError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetch("/api/config")
@@ -295,9 +289,6 @@ export default function HomePage() {
         else setNeeds([]);
         if (data.catalog?.length) {
           setCatalog(data.catalog);
-          setDonateForm((f) =>
-            f.barangLogistikId ? f : { ...f, barangLogistikId: data.catalog[0].id }
-          );
         } else {
           setCatalog([]);
         }
@@ -313,53 +304,6 @@ export default function HomePage() {
   const publicEnabled = config?.features.publicPortal ?? false;
   const cashDonationEnabled = config?.features.cashDonation ?? false;
   const needsEnabled = config?.features.needsAssessment ?? false;
-
-  const handleDonateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!donateTarget) return;
-    setSubmitting(true);
-    setDonateSuccess("");
-    setDonateError("");
-
-    try {
-      const res = await fetch("/api/public/donate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          poskoId: donateTarget.poskoId,
-          ...donateForm,
-          jumlahBarang: donateForm.jenisDonasi === "BARANG" ? Number(donateForm.jumlahBarang) : undefined,
-          nominalUang:
-            donateForm.jenisDonasi === "UANG" ? Number(donateForm.nominalUang) : undefined,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setDonateSuccess(
-          `Berhasil! Nomor tanda terima: ${data.receiptNo}. Tim posko akan memverifikasi bantuan Anda.`
-        );
-        setDonateForm({
-          jenisDonasi: donateForm.jenisDonasi,
-          namaDonatur: "",
-          nomorKontak: "",
-          alamatAsal: "",
-          nominalUang: 250000,
-          catatanPenerimaan: "",
-          barangLogistikId: catalog[0]?.id ?? "",
-          jumlahBarang: 1,
-        });
-      } else {
-        const data = await res.json().catch(() => null);
-        setDonateError(
-          data?.message || "Maaf, pengajuan donasi gagal dikirim. Silakan coba lagi."
-        );
-      }
-    } catch {
-      setDonateError("Terjadi kesalahan koneksi. Silakan coba lagi.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#060B16] text-slate-100 selection:bg-amber-500 selection:text-slate-950">
@@ -592,6 +536,10 @@ export default function HomePage() {
                                 disasterName: activeNode.namaKejadian,
                                 poskoId: p.id,
                                 poskoName: p.namaPosko,
+                                poskoAlamat: p.alamatLokasi,
+                                namaBank: p.namaBank,
+                                nomorRekening: p.nomorRekening,
+                                namaPemilikRekening: p.namaPemilikRekening,
                               })
                             }
                             className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400"
@@ -680,156 +628,32 @@ export default function HomePage() {
                   <p className="text-xs text-slate-400">{donateTarget.disasterName}</p>
                 </div>
                 <button
-                  onClick={() => {
-                    setDonateTarget(null);
-                    setDonateSuccess("");
-                    setDonateError("");
-                  }}
+                  onClick={() => setDonateTarget(null)}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {donateSuccess ? (
-                <div className="space-y-4 py-6 text-center">
-                  <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
-                  <p className="text-sm text-slate-200">{donateSuccess}</p>
-                  <button
-                    onClick={() => {
-                      setDonateTarget(null);
-                      setDonateSuccess("");
-                      setDonateError("");
-                    }}
-                    className="rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-bold text-slate-950"
-                  >
-                    Tutup
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleDonateSubmit} className="space-y-3.5">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDonateForm({ ...donateForm, jenisDonasi: "BARANG" })}
-                      className={`rounded-xl border py-2 text-xs font-bold transition ${
-                        donateForm.jenisDonasi === "BARANG"
-                          ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
-                          : "border-slate-700 text-slate-400"
-                      }`}
-                    >
-                      Donasi Barang
-                    </button>
-                    {cashDonationEnabled && (
-                      <button
-                        type="button"
-                        onClick={() => setDonateForm({ ...donateForm, jenisDonasi: "UANG" })}
-                        className={`rounded-xl border py-2 text-xs font-bold transition ${
-                          donateForm.jenisDonasi === "UANG"
-                            ? "border-amber-400 bg-amber-500/20 text-amber-300"
-                            : "border-slate-700 text-slate-400"
-                        }`}
-                      >
-                        Donasi Uang
-                      </button>
-                    )}
-                  </div>
-
-                  <input
-                    required
-                    placeholder="Nama Donatur / Komunitas / Instansi"
-                    value={donateForm.namaDonatur}
-                    onChange={(e) => setDonateForm({ ...donateForm, namaDonatur: e.target.value })}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      required
-                      placeholder="No. WhatsApp / Telepon"
-                      value={donateForm.nomorKontak}
-                      onChange={(e) =>
-                        setDonateForm({ ...donateForm, nomorKontak: e.target.value })
-                      }
-                      className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
-                    />
-                    <input
-                      required
-                      placeholder="Kota / Alamat Asal"
-                      value={donateForm.alamatAsal}
-                      onChange={(e) => setDonateForm({ ...donateForm, alamatAsal: e.target.value })}
-                      className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
-                    />
-                  </div>
-
-                  {donateForm.jenisDonasi === "UANG" ? (
-                    <input
-                      type="number"
-                      required
-                      min={10000}
-                      step={1}
-                      placeholder="Nominal Donasi (IDR)"
-                      value={donateForm.nominalUang}
-                      onChange={(e) =>
-                        setDonateForm({ ...donateForm, nominalUang: Number(e.target.value) })
-                      }
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm text-white outline-none focus:border-amber-400"
-                    />
-                  ) : (
-                    <>
-                      <select
-                        required
-                        value={donateForm.barangLogistikId}
-                        onChange={(e) =>
-                          setDonateForm({ ...donateForm, barangLogistikId: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
-                      >
-                        {catalog.length === 0 && <option value="">Katalog barang belum tersedia</option>}
-                        {catalog.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.namaBarang} ({c.kategoriBarang})
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="number"
-                        required
-                        min={1}
-                        placeholder="Jumlah"
-                        value={donateForm.jumlahBarang}
-                        onChange={(e) =>
-                          setDonateForm({ ...donateForm, jumlahBarang: Number(e.target.value) })
-                        }
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm text-white outline-none focus:border-cyan-400"
-                      />
-                      <textarea
-                        required
-                        rows={2}
-                        placeholder="Rincian / catatan bantuan (misal: 10 dus air mineral, 5 selimut)"
-                        value={donateForm.catatanPenerimaan}
-                        onChange={(e) =>
-                          setDonateForm({ ...donateForm, catatanPenerimaan: e.target.value })
-                        }
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-cyan-400"
-                      />
-                    </>
-                  )}
-
-                  {donateError && (
-                    <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-                      {donateError}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-60"
-                  >
-                    {submitting ? "Mengirim..." : "Konfirmasi Pengajuan Donasi"}
-                  </button>
-                </form>
-              )}
+              <div className="max-h-[68vh] overflow-y-auto pr-1">
+                <PublicDonateFlow
+                  key={donateTarget.poskoId}
+                  compact
+                  poskoOptions={[
+                    {
+                      id: donateTarget.poskoId,
+                      namaPosko: donateTarget.poskoName,
+                      alamatLokasi: donateTarget.poskoAlamat,
+                      namaBank: donateTarget.namaBank,
+                      nomorRekening: donateTarget.nomorRekening,
+                      namaPemilikRekening: donateTarget.namaPemilikRekening,
+                    },
+                  ]}
+                  catalog={catalog}
+                  cashDonationEnabled={cashDonationEnabled}
+                  initialPoskoId={donateTarget.poskoId}
+                />
+              </div>
             </motion.div>
           </motion.div>
         )}

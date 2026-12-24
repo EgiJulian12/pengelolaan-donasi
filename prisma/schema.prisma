@@ -69,6 +69,18 @@ enum StatusPengiriman {
   DITERIMA
 }
 
+// Alur konfirmasi donasi publik (barang & uang):
+// - MENUNGGU_DONOR   : pengajuan dikirim, donor belum kirim barang / belum transfer
+// - MENUNGGU_PETUGAS : donor sudah konfirmasi kirim barang / transfer, menunggu verifikasi petugas
+// - TERVERIFIKASI    : petugas sudah menerima barang di posko / memverifikasi dana masuk
+// - DIBATALKAN       : pengajuan ditolak / dibatalkan
+enum StatusKonfirmasiDonasi {
+  MENUNGGU_DONOR
+  MENUNGGU_PETUGAS
+  TERVERIFIKASI
+  DIBATALKAN
+}
+
 // ==========================================
 // 18 Kelas Domain PoskoLog (SRS §3.1)
 // ==========================================
@@ -117,6 +129,10 @@ model Posko {
   tanggalDidirikan  DateTime    @default(now())
   kapasitasTampung  Int
   statusOperasional StatusPosko @default(AKTIF)
+  // Rekening tujuan transfer resmi untuk donasi uang ke posko ini
+  namaBank          String?
+  nomorRekening     String?
+  namaPemilikRekening String?
   bencanaId         String
   wilayahId         String
   createdAt         DateTime    @default(now())
@@ -219,6 +235,9 @@ model Donasi {
   poskoId           String
   donaturId         String
   petugasId         String?
+  statusKonfirmasi  StatusKonfirmasiDonasi @default(TERVERIFIKASI)
+  diverifikasiPada  DateTime?
+  catatanVerifikasi String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
@@ -237,6 +256,10 @@ model DonasiBarang {
   satuan             String
   kondisiKelayakan   KondisiBarang
   tanggalKedaluwarsa DateTime?
+  // Detail konfirmasi pengiriman dari donatur publik
+  kurir              String?
+  nomorResi          String?
+  tanggalKirim       DateTime?
 
   donasi         Donasi         @relation(fields: [donasiId], references: [id], onDelete: Cascade)
   barangLogistik BarangLogistik @relation(fields: [barangLogistikId], references: [id], onDelete: Restrict)
@@ -249,6 +272,12 @@ model DonasiUang {
   mataUang       String @default("IDR")
   caraPenyerahan String
   peruntukanDana String
+  // Snapshot rekening tujuan saat pengajuan + detail konfirmasi transfer donor
+  rekeningTujuan String?
+  bankPengirim   String?
+  namaPengirim   String?
+  nomorReferensi String?
+  tanggalTransfer DateTime?
 
   donasi Donasi @relation(fields: [donasiId], references: [id], onDelete: Cascade)
 }
