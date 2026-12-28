@@ -1,3 +1,4 @@
+// FR-PUB-01 & NFR-05 — portal transparansi publik tanpa data pribadi sensitif.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/spl/guards";

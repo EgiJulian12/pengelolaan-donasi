@@ -1,3 +1,4 @@
+// FR-USR-01, FR-USR-02, FR-DON-03 & NFR-04 — autentikasi sesi JWT, RBAC, hash kata sandi, dan penyaringan peran.
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";

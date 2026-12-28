@@ -1,12 +1,12 @@
 # Dokumentasi Penggunaan AI — Pengembangan Backend PoskoLog
 
-Dokumen ini mencatat secara rinci pemanfaatan *Artificial Intelligence* (AI) selama proses audit, perencanaan, implementasi, pengujian, hingga *debugging* integrasi backend **PoskoLog**. Untuk spesifikasi teknis dan arsitektur backend yang dihasilkan, lihat [dokumentasi-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/dokumentasi-backend.md).
+Dokumen ini mencatat secara rinci pemanfaatan *Artificial Intelligence* (AI) selama proses audit, perencanaan, implementasi, pengujian, hingga *debugging* integrasi backend **PoskoLog**. Untuk spesifikasi teknis dan arsitektur backend yang dihasilkan, lihat [dokumentasi-backend.md](../../docs/backend/dokumentasi-backend.md).
 
 ---
 
 ## 1. Model AI yang Digunakan
 
-- **Model AI:** **Gemini Hydrogen (Medium)**
+- **Model AI:** **Gemini 4 Hydrogen**, mode penalaran **Medium** (ID model pada harness: `gemini-4-hydrogen-medium`)
 - **Peran dalam Proyek:** Bertindak sebagai *Senior Backend & Systems Architect* dan *Backend Implementation Agent* yang melakukan audit codebase berbasis bukti, menyusun rencana implementasi bertahap, menulis skema Prisma, modul SPL, seluruh REST API `/api/*`, *unit test* Vitest, serta menelusuri bug integrasi antarmuka.
 
 ---
@@ -30,8 +30,8 @@ Pengembangan backend dijalankan menggunakan **Antigravity AI Coding Agent** deng
 ## 3. Skill & Alur Kerja (*Workflow*)
 
 Pada sesi pengembangan backend ini tidak ada *plugin/skill* eksternal tambahan yang diaktifkan; seluruh pekerjaan mengikuti **3 tahap alur kerja terstruktur**:
-1. **Audit Teknis *Read-Only*** ([audit_backend_srs.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/audit_backend_srs.md)) — Memverifikasi kondisi codebase aktual terhadap `docs/SRS.md` tanpa mengubah repositori.
-2. **Perencanaan Bertahap dengan Checkpoint Persetujuan** ([implementation_plan.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/implementation_plan.md)) — Menyusun 6 fase berurutan sesuai dependensi teknis sebelum menulis kode.
+1. **Audit Teknis *Read-Only*** (ringkasan pada Sesi 1 di bawah) — Memverifikasi kondisi codebase aktual terhadap `docs/SRS.md` tanpa mengubah repositori.
+2. **Perencanaan Bertahap dengan Checkpoint Persetujuan** (ringkasan pada Sesi 2 di bawah) — Menyusun 6 fase berurutan sesuai dependensi teknis sebelum menulis kode.
 3. **Implementasi, Verifikasi Build/Test & Debugging Integrasi** — Membangun kode per fase, memverifikasi dengan `npm run build` dan `npm test`, serta memperbaiki ketidaksesuaian kontrak UI-API.
 
 ---
@@ -46,7 +46,7 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
 - **Respons & Hasil AI:**
   - AI memeriksa `package.json`, `docker-compose.yml`, `config/products/*.json`, seluruh `src/app/` dan `src/components/`.
   - Ditemukan bahwa seluruh halaman frontend sudah ada, namun layer backend (`prisma/`, `src/app/api/`, `src/lib/`, `src/instrumentation.ts`, `src/middleware.ts`, dan test Vitest) belum ada di repositori.
-  - AI menghasilkan artifact [audit_backend_srs.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/audit_backend_srs.md) dan mengajukan 4 pertanyaan terbuka sebelum tahap *planning*.
+  - AI menghasilkan artifact laporan analisis *read-only* dan mengajukan 4 pertanyaan terbuka sebelum tahap *planning*.
 
 ---
 
@@ -54,7 +54,7 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
 - **Prompt Pengguna:**
   > *Lanjutkan dari hasil Artifact crosscheck SRS vs codebase pada sesi ini. Susun Artifact Rencana Implementasi (Implementation Plan) untuk melanjutkan pengembangan backend proyek ini secara bertahap (fase demi fase) hingga siap terintegrasi penuh dengan frontend yang sudah ada. Mode PLANNING ONLY.*
 - **Respons & Hasil AI:**
-  - AI menyusun rencana 6 fase berurutan pada [implementation_plan.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/implementation_plan.md):
+  - AI menyusun rencana 6 fase berurutan (artifact rencana implementasi):
     1. Fase 1: Pondasi SPL, Konfigurasi Produk & Skema Database (`prisma/`, `src/lib/spl/`, `src/instrumentation.ts`).
     2. Fase 2: Autentikasi, Sesi, RBAC, Config API & i18n Core (`src/lib/auth.ts`, `src/middleware.ts`, `/api/config`, `/api/auth/*`, `/api/users`).
     3. Fase 3: Core Domain APIs (`/api/disasters`, `/api/shelters`, `/api/refugees`, `/api/items`, `/api/donations`, `/api/distributions`).
@@ -66,7 +66,7 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
 
 ### Sesi 3 — Persetujuan Rencana & Eksekusi Implementasi (Fase 1–6)
 - **Aksi Pengguna:**
-  > *User menyetujui dokumen `implementation_plan.md`.*
+  > *User menyetujui dokumen rencana implementasi.*
 - **Respons & Hasil AI:**
   - AI mengimplementasikan seluruh Fase 1–6 secara berurutan:
     - Membuat `prisma/schema.prisma` (18 entitas & 9 enum) dan `prisma/seed.ts`.
@@ -94,5 +94,5 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
   > `pisahkan penggunaan ai menjadi dokumentasi sendiri, jelaskan model tools yang digunakan, serta lampirkan percakapan dengan ai dari awal pembahasan pengembangan backend ini`
 - **Respons & Hasil AI:**
   - AI memisahkan dokumentasi menjadi dua file terstruktur di `docs/backend/`:
-    - [dokumentasi-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/dokumentasi-backend.md) — Dokumentasi teknis backend berdasarkan SRS.
-    - [penggunaan-ai-backend.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/backend/penggunaan-ai-backend.md) — Dokumentasi khusus model AI, penjelasan detail *tools*, *workflow*, serta lampiran percakapan dari awal pembahasan pengembangan backend.
+    - [dokumentasi-backend.md](../../docs/backend/dokumentasi-backend.md) — Dokumentasi teknis backend berdasarkan SRS.
+    - [penggunaan-ai-backend.md](../../docs/backend/penggunaan-ai-backend.md) — Dokumentasi khusus model AI, penjelasan detail *tools*, *workflow*, serta lampiran percakapan dari awal pembahasan pengembangan backend.

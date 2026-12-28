@@ -1,6 +1,7 @@
 # SRS: Lini Produk Pengelolaan Donasi dan Logistik Posko Bencana (PoskoLog)
 
 **Tanggal:** 17 Desember 2026  
+**Revisi Terakhir:** 29 Desember 2026  
 **Disusun Oleh:**  
 - `10223035` — Egi Julian (Frontend & UI/UX Engineer)  
 - `10223087` — Ahmad Fawazi (Backend & Database Engineer)  
@@ -50,7 +51,13 @@ Dokumen ini menetapkan kebutuhan fungsional dan non-fungsional **PoskoLog**, mem
 - **ID Kebutuhan:** Menggunakan format `FR-<AREA>-<NOMOR>` untuk kebutuhan fungsional dan `NFR-<NOMOR>` untuk kebutuhan non-fungsional.
 - **Fitur Pemilik:** Setiap kebutuhan fungsional mencantumkan fitur pemiliknya. Label **Inti** berarti kebutuhan tersebut wajib ada di seluruh varian produk.
 - **Prioritas MoSCoW:** `Must` (wajib ada), `Should` (sebaiknya ada), dan `Could` (boleh ada/opsional tambahan).
-- **Status Implementasi:** Seluruh kebutuhan **Inti** dan minimal 3 fitur variabel diimplementasikan dan dijalankan pada produk *live*. Fitur yang belum diimplementasikan penuh ditandai secara eksplisit pada Bagian 5.
+- **Status Implementasi:** Seluruh kebutuhan **Inti** dan seluruh fitur variabel telah diimplementasikan pada kode sumber (basis data, REST API, dan antarmuka) serta diverifikasi dengan pengujian otomatis Vitest. Kebutuhan yang baru terpenuhi sebagian atau belum dapat diverifikasi secara penuh ditandai secara eksplisit pada Bagian 5 dan 6.
+
+**Catatan Status Implementasi dan Verifikasi (per 29 Desember 2026):**
+- `FR-CFG-03` (Bahasa Antarmuka) berstatus **Sebagian**: kamus bahasa Indonesia/Inggris telah diterapkan pada navigasi dan label umum kerangka aplikasi, sedangkan konten halaman dashboard masih menggunakan Bahasa Indonesia.
+- `NFR-09` (Deployment dua produk live) belum diverifikasi karena dua konfigurasi produk belum di-*deploy* ke layanan *cloud*; tautan publik akan dicantumkan pada `README.md` dan bagian About repositori setelah deployment dilakukan.
+- `NFR-01` (Kinerja) belum diukur secara formal pada lingkungan *live*; pengukuran akan dilakukan setelah deployment.
+- `NFR-08` (Pengujian otomatis) telah mencakup validator konfigurasi SPL, *feature guard*, pembatasan cakupan posko tunggal, kamus bahasa, pemantauan kedaluwarsa, saldo donasi uang, dan sinkronisasi status kebutuhan bantuan. Pengujian alur API end-to-end belum seluruhnya tercakup dan akan dilengkapi setelah lingkungan *live* tersedia.
 
 ---
 
@@ -449,7 +456,7 @@ Daftar kebutuhan fungsional berikut menggunakan konvensi ID `FR-<AREA>-<NOMOR>` 
 | `FR-USR-02` | Setiap halaman dan endpoint API hanya dapat diakses oleh peran yang berwenang. | Inti | Must |
 | `FR-CFG-01` | Sistem membaca file konfigurasi produk saat startup dan memvalidasinya terhadap batasan C1–C4 serta aturan grup OR/XOR. Jika melanggar, sistem menolak berjalan dan menyebutkan batasan yang dilanggar. | Inti | Must |
 | `FR-CFG-02` | Menu, komponen UI, dan endpoint API milik fitur yang tidak aktif disembunyikan dan endpoint terkait mengembalikan status `404` atau `403 Feature Disabled`. | Inti | Must |
-| `FR-CFG-03` | Bahasa antarmuka (`id` atau `en`) mengikuti nilai `language` pada file konfigurasi produk. | Bahasa Antarmuka | Should |
+| `FR-CFG-03` | Bahasa antarmuka (`id` atau `en`) mengikuti nilai `language` pada file konfigurasi produk. **Status implementasi: Sebagian** — diterapkan pada navigasi dan label umum; konten halaman dashboard masih Bahasa Indonesia. | Bahasa Antarmuka | Should |
 
 ### 5.8 Kriteria Penerimaan untuk Kebutuhan Utama (Gherkin)
 
@@ -497,7 +504,7 @@ Fitur: Validasi konfigurasi SPL tidak valid (FR-CFG-01)
 | `NFR-05` | Keamanan | Halaman Portal Transparansi Publik tidak menampilkan data pribadi sensitif pengungsi (seperti `nomorIdentitas` atau alamat detail donatur). | Uji endpoint `/api/public/*` |
 | `NFR-06` | Integritas Data | Nilai nominal Rupiah disimpan sebagai integer; perubahan stok dari `DonasiBarang`, `Pengadaan`, dan `Distribusi` dieksekusi dalam transaksi database atomik. | Uji unit & integrasi Prisma |
 | `NFR-07` | Kemudahan Pemeliharaan | Fitur variabel diisolasi lewat konfigurasi terpusat (`PRODUCT_CONFIG`) dan modul/guard terstruktur, bukan percabangan acak di setiap file. | Tinjauan kode |
-| `NFR-08` | Kemudahan Pengujian | Seluruh kebutuhan `Must` dan aturan validator konfigurasi memiliki pengujian otomatis (Vitest) dengan keterlacakan ID SRS. | Laporan hasil `npm test` |
+| `NFR-08` | Kemudahan Pengujian | Validator konfigurasi SPL, *feature guard*, pembatasan cakupan posko tunggal, kamus bahasa, pemantauan kedaluwarsa, saldo donasi uang, dan sinkronisasi status kebutuhan bantuan diuji otomatis (Vitest) dengan keterlacakan ID SRS; pengujian alur API end-to-end dilengkapi setelah deployment. | Laporan hasil `npm test` |
 | `NFR-09` | Deployment | Satu repositori GitHub dapat di-*deploy* menjadi minimal 2 produk *live* berbeda di layanan *cloud* hanya dengan mengganti konfigurasi produk. | Verifikasi 2 URL *live* |
 
 ---
@@ -548,6 +555,8 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 
 ## 8. Matriks Keterlacakan
 
+Pemetaan rinci setiap ID kebutuhan ke berkas implementasi dan pengujian otomatis tersedia pada [`docs/keterlacakan.md`](keterlacakan.md).
+
 | Fitur | Jenis | ID Kebutuhan | Kelas Domain | Endpoint API |
 | :--- | :--- | :--- | :--- | :--- |
 | Operasional Inti (Posko, Pengungsi, Stok, Konfigurasi, Akun) | Wajib | `FR-POS-01`, `FR-REF-01`, `FR-LOG-01`, `FR-REP-01`, `FR-USR-01..02`, `FR-CFG-01..02` | `Bencana`, `Wilayah`, `Posko`, `Pengungsi`, `Petugas`, `BarangLogistik`, `Stok` | `/api/auth/*`, `/api/config`, `/api/disasters`, `/api/shelters`, `/api/refugees`, `/api/items`, `/api/reports/summary`, `/api/users` |
@@ -594,3 +603,5 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 2. **Iterasi 2 — Alur Logistik Inti:** Implementasi `BarangLogistik`, `Stok`, `DonasiBarang`, `Distribusi` dasar, dan Dashboard Ringkasan (rilis varian **P1: Posko Ringkas**).
 3. **Iterasi 3 — Fitur Variabel Lanjutan:** Implementasi `DonasiUang`, `KebutuhanBantuan`, `Pengadaan` & `Pemasok`, `Pemantauan Kedaluwarsa`, `Tanda Tangan Digital`, `Ekspor CSV`, `Multi-Posko`, dan `Portal Transparansi Publik` (rilis varian **P2: Posko Terpadu**).
 4. **Iterasi 4 — Pengujian, Deployment & Dokumentasi:** Pengujian otomatis Vitest dengan keterlacakan ID SRS, *deployment* 2 URL *live*, serta penyusunan dokumentasi akhir di `docs/` dan `README.md`.
+
+**Catatan status per 29 Desember 2026:** Iterasi 1–3 telah selesai. Pengujian otomatis dan dokumentasi telah tersedia, sedangkan *deployment* dua konfigurasi produk *live* belum dilakukan dan tautan publiknya belum tersedia.

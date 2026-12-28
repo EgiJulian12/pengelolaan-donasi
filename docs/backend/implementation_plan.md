@@ -1,7 +1,7 @@
 # Rencana Implementasi Backend — PoskoLog (SPL)
 
 **Mode:** Planning Only (Belum ada perubahan kode atau database)  
-**Basis Acuan:** [SRS.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/SRS.md), [api.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/api.md), [arsitektur.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/arsitektur.md), [audit_backend_srs.md](file:///C:/Users/DELL%203420/.gemini/antigravity/brain/718e7a6f-0110-4a01-9436-1790deeb14ef/audit_backend_srs.md)
+**Basis Acuan:** [SRS.md](../../docs/SRS.md), [api.md](../../docs/api.md), [arsitektur.md](../../docs/arsitektur.md), [audit_backend_srs.md](audit_backend_srs.md)
 
 Rencana ini membagi pembangunan backend menjadi **6 fase berurutan** berdasarkan dependensi teknis, dengan *checkpoint* persetujuan manusia di setiap titik berisiko (perubahan skema DB, kontrak API, dan penyesuaian UI/mock).
 
@@ -11,13 +11,13 @@ Rencana ini membagi pembangunan backend menjadi **6 fase berurutan** berdasarkan
 
 ### 1. Tujuan & Cakupan SRS
 - Membangun fondasi *Software Product Line* (SPL) untuk pembacaan & validasi konfigurasi produk saat startup (`FR-CFG-01`, `FR-CFG-02`, `NFR-07`).
-- Membangun skema relasional PostgreSQL 15 melalui Prisma ORM yang memodelkan seluruh **18 entitas domain** dan **9 enumerasi** (`NFR-06`, [SRS.md §3](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/SRS.md)).
+- Membangun skema relasional PostgreSQL 15 melalui Prisma ORM yang memodelkan seluruh **18 entitas domain** dan **9 enumerasi** (`NFR-06`, [SRS.md §3](../../docs/SRS.md)).
 - Menyediakan *seed* data awal agar lingkungan lokal/cloud langsung dapat diuji untuk ketiga konfigurasi produk.
 
 ### 2. Daftar Deliverable & File Target
 - `src/lib/spl/types.ts` — Definisi tipe `ProductConfig`, `ProductFeatures`, `ShelterScale` (`SINGLE | MULTI`), `Language` (`id | en`).
 - `src/lib/spl/validator.ts` — Loader `config/products/<PRODUCT_CONFIG>.json` dan validator aturan grup OR (`recordRecipient || digitalSignature`), XOR (`shelterScale`, `language`), serta 4 batasan lintas-pohon `C1–C4`.
-- `src/lib/spl/guards.ts` — Helper `configGuard()` (`500 INVALID_PRODUCT_CONFIG`) dan `requireFeature()` (`404 FEATURE_DISABLED`) sesuai [arsitektur.md §3](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/arsitektur.md).
+- `src/lib/spl/guards.ts` — Helper `configGuard()` (`500 INVALID_PRODUCT_CONFIG`) dan `requireFeature()` (`404 FEATURE_DISABLED`) sesuai [arsitektur.md §3](../../docs/arsitektur.md).
 - `src/lib/spl/scope.ts` — Helper `resolvePoskoScope()` dan `validatePoskoScope()` untuk mode `SINGLE` (`409 SHELTER_SCOPE_VIOLATION`, `FR-POS-02`).
 - `src/instrumentation.ts` — Hook startup Next.js untuk menjalankan `validateProductConfig()` (`FR-CFG-01`).
 - `src/lib/prisma.ts` — Singleton PrismaClient.
@@ -25,8 +25,8 @@ Rencana ini membagi pembangunan backend menjadi **6 fase berurutan** berdasarkan
 - `prisma/seed.ts` — Seed data bencana, wilayah, posko, katalog barang, donasi, kebutuhan, dan akun petugas demo (`petugas@poskolog.id`).
 
 ### 3. Prasyarat & Dependensi
-- PostgreSQL 15 aktif (melalui [docker-compose.yml](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docker-compose.yml) atau *managed PostgreSQL*) dan file `.env` disalin dari [.env.example](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/.env.example).
-- Tidak memerlukan penambahan dependency baru di [package.json](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/package.json) (`@prisma/client`, `prisma`, `zod`, `tsx` sudah terpasang).
+- PostgreSQL 15 aktif (melalui [docker-compose.yml](../../docker-compose.yml) atau *managed PostgreSQL*) dan file `.env` disalin dari [.env.example](../../.env.example).
+- Tidak memerlukan penambahan dependency baru di [package.json](../../package.json) (`@prisma/client`, `prisma`, `zod`, `tsx` sudah terpasang).
 
 ### 4. Kriteria Selesai & Verifikasi (Binary Pass/Fail)
 - `npm run db:generate` keluar dengan kode `0`.
@@ -47,12 +47,12 @@ Rencana ini membagi pembangunan backend menjadi **6 fase berurutan** berdasarkan
 ### 1. Tujuan & Cakupan SRS
 - Menyediakan autentikasi sesi terenkripsi JWT (`jose`) + hash kata sandi `bcryptjs` (`NFR-04`, `FR-USR-01..02`).
 - Menyediakan endpoint konfigurasi SPL (`GET /api/config`), autentikasi (`/api/auth/*`), dan manajemen pengguna (`/api/users`).
-- Menyediakan kamus bahasa (`@/lib/i18n`) yang diimpor oleh [spl-provider.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/components/spl-provider.tsx#L6) (`FR-CFG-03`).
+- Menyediakan kamus bahasa (`@/lib/i18n`) yang diimpor oleh [spl-provider.tsx](../../src/components/spl-provider.tsx#L6) (`FR-CFG-03`).
 
 ### 2. Daftar Deliverable & File Target
-- `src/lib/auth.ts` — `hashPassword`, `verifyPassword`, `signSession`, `verifySession`, `getActiveSession()` (memfilter/menegakkan fitur `contactPerson` sesuai [arsitektur.md §3](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/arsitektur.md)), serta helper `requireAuth(allowedRoles)`.
-- `src/lib/api-response.ts` — Helper format error standar `{ error, message }` dengan status `400/401/403/404/409/500/503` ([api.md](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/api.md)).
-- `src/lib/i18n.ts` — Mengekspor `getDictionary(lang)` berisi key `common.*` dan `nav.*` sesuai pemakaian di [spl-provider.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/components/spl-provider.tsx) dan [app-shell.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/components/layout/app-shell.tsx).
+- `src/lib/auth.ts` — `hashPassword`, `verifyPassword`, `signSession`, `verifySession`, `getActiveSession()` (memfilter/menegakkan fitur `contactPerson` sesuai [arsitektur.md §3](../../docs/arsitektur.md)), serta helper `requireAuth(allowedRoles)`.
+- `src/lib/api-response.ts` — Helper format error standar `{ error, message }` dengan status `400/401/403/404/409/500/503` ([api.md](../../docs/api.md)).
+- `src/lib/i18n.ts` — Mengekspor `getDictionary(lang)` berisi key `common.*` dan `nav.*` sesuai pemakaian di [spl-provider.tsx](../../src/components/spl-provider.tsx) dan [app-shell.tsx](../../src/components/layout/app-shell.tsx).
 - `src/middleware.ts` `[assumption]` — Proteksi server-side untuk rute `/dashboard/*` agar tidak hanya bergantung pada redirect client-side di `AppShell`.
 - `src/app/api/config/route.ts` (`GET /api/config`)
 - `src/app/api/auth/login/route.ts` (`POST /api/auth/login`)
@@ -67,11 +67,11 @@ Rencana ini membagi pembangunan backend menjadi **6 fase berurutan** berdasarkan
 - `GET /api/config` mengembalikan HTTP `200` dengan struktur `ProductConfig` aktif.
 - `POST /api/auth/login` dengan `petugas@poskolog.id` mengembalikan HTTP `200` + cookie `HttpOnly`, lalu `GET /api/auth/me` mengembalikan `{ user: { userId, namaLengkap, roles, ... } }`.
 - `GET /api/users` tanpa sesi mengembalikan `401 UNAUTHORIZED`; dengan peran `RELAWAN` mengembalikan `403 FORBIDDEN`; dengan peran `PANITIA` mengembalikan `200 { users }`.
-- Login di [login/page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/login/page.tsx) berhasil masuk ke `/dashboard` dan sidebar di [app-shell.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/components/layout/app-shell.tsx) ter-render tanpa error `getDictionary`.
+- Login di [login/page.tsx](../../src/app/login/page.tsx) berhasil masuk ke `/dashboard` dan sidebar di [app-shell.tsx](../../src/components/layout/app-shell.tsx) ter-render tanpa error `getDictionary`.
 
 ### 5. Risiko & Keputusan yang Memerlukan Konfirmasi User
 - **[CHECKPOINT APPROVAL — Kontrak Sesi & Middleware]:**
-  - `[assumption]` Nama field `SessionPayload` yang diharapkan UI adalah `{ userId, email, namaLengkap, roles, poskoId? }` (merujuk pemakaian `user.userId`, `user.namaLengkap`, `user.roles` di [users/page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/dashboard/users/page.tsx#L345) dan [app-shell.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/components/layout/app-shell.tsx#L140)).
+  - `[assumption]` Nama field `SessionPayload` yang diharapkan UI adalah `{ userId, email, namaLengkap, roles, poskoId? }` (merujuk pemakaian `user.userId`, `user.namaLengkap`, `user.roles` di [users/page.tsx](../../src/app/dashboard/users/page.tsx#L345) dan [app-shell.tsx](../../src/components/layout/app-shell.tsx#L140)).
   - Konfirmasi apakah `src/middleware.ts` diperlukan untuk memblokir `/dashboard/*` di level server (SSR/Edge) sebelum HTML dikirim ke klien.
 
 ---
@@ -105,8 +105,8 @@ Mengimplementasikan seluruh alur operasional **Inti** (wajib ada di P1 `posko-ri
 
 ### 5. Risiko & Keputusan yang Memerlukan Konfirmasi User
 - **[CHECKPOINT APPROVAL — Kontrak Payload]:**
-  - `[assumption]` Pada `POST /api/shelters` / `GET /api/disasters`, struktur nested relasi `wilayah` harus cocok dengan [shelters/page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/dashboard/shelters/page.tsx#L14-L32) (`disasters[].wilayah[].wilayah` dan `shelters[]._count`).
-  - `[assumption]` Penentuan "posko utama" pada mode `Posko Tunggal`: menggunakan posko pertama berdasarkan `tanggalDidirikan ASC` / `createdAt ASC` sesuai [SRS.md §3.3 #6](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/SRS.md).
+  - `[assumption]` Pada `POST /api/shelters` / `GET /api/disasters`, struktur nested relasi `wilayah` harus cocok dengan [shelters/page.tsx](../../src/app/dashboard/shelters/page.tsx#L14-L32) (`disasters[].wilayah[].wilayah` dan `shelters[]._count`).
+  - `[assumption]` Penentuan "posko utama" pada mode `Posko Tunggal`: menggunakan posko pertama berdasarkan `tanggalDidirikan ASC` / `createdAt ASC` sesuai [SRS.md §3.3 #6](../../docs/SRS.md).
 
 ---
 
@@ -114,7 +114,7 @@ Mengimplementasikan seluruh alur operasional **Inti** (wajib ada di P1 `posko-ri
 
 ### 1. Tujuan & Cakupan SRS
 Melengkapi seluruh fitur opsional/variabel SPL beserta *feature guard* (`FR-CFG-02`) dan aturan bisnis lanjutannya:
-- `Identifikasi Kebutuhan` (`FR-REF-02`) & sinkronisasi otomatis status pemenuhan ([SRS.md §3.3 #5](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/SRS.md)).
+- `Identifikasi Kebutuhan` (`FR-REF-02`) & sinkronisasi otomatis status pemenuhan ([SRS.md §3.3 #5](../../docs/SRS.md)).
 - `Prioritas Kelompok Rentan` (`FR-REF-03`) & `Pemantauan Kedaluwarsa` (`FR-LOG-02`).
 - `Donasi Uang` (`FR-DON-02`), `Narahubung / ContactPerson` (`FR-DON-03`), `Pengadaan ke Pemasok` (`FR-PRO-01..02`).
 - `Tanda Tangan / Paraf Digital` (`FR-DST-02`).
@@ -129,7 +129,7 @@ Melengkapi seluruh fitur opsional/variabel SPL beserta *feature guard* (`FR-CFG-
   - `src/app/api/items/route.ts` — kalkulasi `expiryStatus` (`AMAN`, `MENDEKATI` ≤ 14 hari, `KEDALUWARSA`) & simpan `apakahMudahKedaluwarsa` hanya jika `expiryTracking` aktif.
   - `src/app/api/refugees/route.ts` — simpan `kelompokRentan` hanya jika `vulnerablePriority` aktif.
   - `src/app/api/distributions/route.ts` — validasi format `data:image/...` dan simpan `tandaTanganAtauParafPenerima` hanya jika `digitalSignature` aktif.
-- `src/app/api/reports/summary/route.ts` (`GET /api/reports/summary` — kembalikan `{ summary }` sesuai struktur [dashboard/page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/dashboard/page.tsx#L19-L41)).
+- `src/app/api/reports/summary/route.ts` (`GET /api/reports/summary` — kembalikan `{ summary }` sesuai struktur [dashboard/page.tsx](../../src/app/dashboard/page.tsx#L19-L41)).
 - `src/app/api/reports/export.csv/route.ts` (`GET /api/reports/export.csv` — guard `requireFeature("csvExport")`, khusus `PANITIA`, filter `from`/`to`, `Content-Type: text/csv`).
 - `src/app/api/public/overview/route.ts` (`GET /api/public/overview` — guard `requireFeature("publicPortal")`, tanpa PII pengungsi/donatur `NFR-05`, sertakan `contactPersons` hanya jika `contactPerson` aktif, return `503` jika DB gagal).
 - `src/app/api/public/donate/route.ts` (`POST /api/public/donate` — guard `requireFeature("publicPortal")` & `cashDonation` untuk uang, simpan `DonasiBarang` sebagai `PERLU_SORTIR`, kembalikan `{ receiptNo }`).
@@ -145,8 +145,8 @@ Melengkapi seluruh fitur opsional/variabel SPL beserta *feature guard* (`FR-CFG-
 
 ### 5. Risiko & Keputusan yang Memerlukan Konfirmasi User
 - **[CHECKPOINT APPROVAL — Kontrak Fitur Variabel]:**
-  - `[assumption]` Format file CSV pada `/api/reports/export.csv` menggunakan multi-section CSV (Distribusi, Donasi, Stok, dan Kebutuhan Bantuan) dalam 1 file unduhan sesuai [api.md §4](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/docs/api.md) dan link tunggal di [users/page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/dashboard/users/page.tsx#L169-L176).
-  - `[assumption]` Jika `publicPortal: false` (`posko-ringkas`), `GET /api/public/overview` mengembalikan `404`, namun halaman `/` ([page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/page.tsx)) tetap dapat diakses sebagai landing page menuju `/login`.
+  - `[assumption]` Format file CSV pada `/api/reports/export.csv` menggunakan multi-section CSV (Distribusi, Donasi, Stok, dan Kebutuhan Bantuan) dalam 1 file unduhan sesuai [api.md §4](../../docs/api.md) dan link tunggal di [users/page.tsx](../../src/app/dashboard/users/page.tsx#L169-L176).
+  - `[assumption]` Jika `publicPortal: false` (`posko-ringkas`), `GET /api/public/overview` mengembalikan `404`, namun halaman `/` ([page.tsx](../../src/app/page.tsx)) tetap dapat diakses sebagai landing page menuju `/login`.
 
 ---
 
@@ -154,7 +154,7 @@ Melengkapi seluruh fitur opsional/variabel SPL beserta *feature guard* (`FR-CFG-
 
 ### 1. Tujuan & Cakupan SRS
 - Memastikan seluruh halaman UI terintegrasi penuh dengan API backend tanpa data statis/mock yang menyesatkan (`FR-CFG-02`, `FR-CFG-03`, `NFR-01..05`).
-- Menyelaraskan perilaku UI saat fitur nonaktif (termasuk fallback statis di [page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/page.tsx#L56-L234) dan dukungan bahasa `en` untuk `posko-ngo`).
+- Menyelaraskan perilaku UI saat fitur nonaktif (termasuk fallback statis di [page.tsx](../../src/app/page.tsx#L56-L234) dan dukungan bahasa `en` untuk `posko-ngo`).
 
 ### 2. Daftar Deliverable & File Target
 - Audit & penyesuaian terbatas pada UI (hanya jika ditemukan mismatch dengan kontrak API/SRS):
@@ -172,7 +172,7 @@ Melengkapi seluruh fitur opsional/variabel SPL beserta *feature guard* (`FR-CFG-
 
 ### 5. Risiko & Keputusan yang Memerlukan Konfirmasi User
 - **[CHECKPOINT APPROVAL — Modifikasi UI & i18n]:**
-  - Konfirmasi sebelum mengubah [page.tsx](file:///c:/Users/DELL%203420/Documents/jun/RPLSD/pengelolaan-donasi/src/app/page.tsx) terkait perilaku fallback statis saat DB kosong atau `publicPortal: false`.
+  - Konfirmasi sebelum mengubah [page.tsx](../../src/app/page.tsx) terkait perilaku fallback statis saat DB kosong atau `publicPortal: false`.
   - Konfirmasi cakupan `FR-CFG-03` (`language: "en"`): apakah cukup sidebar + navigasi (`app-shell.tsx`) atau seluruh label form/tabel halaman dashboard perlu di-i18n-kan.
 
 ---

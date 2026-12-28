@@ -1,3 +1,4 @@
+// FR-CFG-01 & FR-CFG-02 — configGuard (500 INVALID_PRODUCT_CONFIG) dan requireFeature (404 FEATURE_DISABLED).
 import { NextResponse } from "next/server";
 import type { BooleanFeatureKey, ProductConfig } from "./types";
 import { getProductConfig, ProductConfigError } from "./validator";

@@ -14,7 +14,7 @@ flowchart TB
         ORM["Prisma ORM"]
     end
 
-    subgraph Cloud["Cloud Deployment (2 Produk Live Terpisah)"]
+    subgraph Cloud["Target Cloud Deployment (2 Produk Live Terpisah)"]
         V1["Deployment 1: Posko Ringkas<br/>PRODUCT_CONFIG=posko-ringkas"]
         V2["Deployment 2: Posko Terpadu<br/>PRODUCT_CONFIG=posko-terpadu"]
         DB1[("PostgreSQL 15<br/>DB Posko Ringkas")]
@@ -31,6 +31,8 @@ flowchart TB
     V1 --> DB1
     V2 --> DB2
 ```
+
+> **Catatan status (29 Desember 2026):** diagram di atas menggambarkan target arsitektur *deployment*. Pada tanggal tersebut kedua produk belum di-*deploy* ke layanan *cloud*; setelah deployment dilakukan, tautan publik masing-masing produk dicantumkan pada `README.md` dan bagian About repositori GitHub.
 
 ---
 

@@ -1,3 +1,4 @@
+// NFR-09 — konfigurasi produk SPL disertakan ke trace deployment agar dapat di-deploy sebagai beberapa produk live.
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {

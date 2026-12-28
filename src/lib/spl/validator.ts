@@ -1,3 +1,4 @@
+// FR-CFG-01 & NFR-07 — pemuat dan validator konfigurasi produk SPL (grup OR/XOR dan batasan C1–C4).
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
