@@ -1,6 +1,6 @@
 # SRS: Lini Produk Pengelolaan Donasi dan Logistik Posko Bencana (PoskoLog)
 
-**Tanggal:** 17 Desember 2026  
+**Tanggal:** 29 Desember 2026  
 **Disusun Oleh:**  
 - `10223035` — Egi Julian (Frontend & UI/UX Engineer)  
 - `10223087` — Ahmad Fawazi (Backend & Database Engineer)  
@@ -47,7 +47,7 @@ Dokumen ini menetapkan kebutuhan fungsional dan non-fungsional **PoskoLog**, mem
 
 ### 1.4 Konvensi
 
-- **ID Kebutuhan:** Menggunakan format `FR-<AREA>-<NOMOR>` untuk kebutuhan fungsional dan `NFR-<NOMOR>` untuk kebutuhan non-fungsional.
+- **ID Kebutuhan:** Menggunakan format `FR-AREA-NOMOR` untuk kebutuhan fungsional dan `NFR-NOMOR` untuk kebutuhan non-fungsional.
 - **Fitur Pemilik:** Setiap kebutuhan fungsional mencantumkan fitur pemiliknya. Label **Inti** berarti kebutuhan tersebut wajib ada di seluruh varian produk.
 - **Prioritas MoSCoW:** `Must` (wajib ada), `Should` (sebaiknya ada), dan `Could` (boleh ada/opsional tambahan).
 - **Status Implementasi:** Seluruh kebutuhan **Inti** dan minimal 3 fitur variabel diimplementasikan dan dijalankan pada produk *live*. Fitur yang belum diimplementasikan penuh ditandai secara eksplisit pada Bagian 5.
@@ -100,16 +100,11 @@ Model domain **PoskoLog** diturunkan langsung dari **18 kelas** pada hasil Pemod
 
 ### Catatan Perubahan Utama dari Model Domain Tugas 1
 
-1. **Penambahan Atribut Autentikasi & Multi-Peran pada `Petugas`:**  
-   Pada Tugas 1, `Petugas` hanya memiliki atribut identitas fisik (`namaLengkap`, `nomorTelepon`, dll.) dan dipisah secara kaku menjadi tiga subkelas (`Panitia`, `ContactPerson`, `Relawan`). Di Tugas 2, `Petugas` dilengkapi atribut `email`, `passwordHash`, `roles[]`, dan `aktif` agar mendukung login serta satu petugas dapat memegang lebih dari satu peran.
-2. **Pengelolaan Saldo Dana untuk `DonasiUang` dan `Pengadaan`:**  
-   Pada Tugas 1, hubungan `DonasiUang` dan `Pengadaan` bersifat *many-to-many* tanpa mekanisme kontrol saldo. Di Tugas 2, ditambahkan atribut `jumlahTerpakai` (atau perhitungan saldo dana tersedia di posko) serta tabel penghubung eksplisit agar total biaya `Pengadaan` tidak melebihi dana `DonasiUang` yang tersedia.
-3. **Kunci Unik Agregasi `Stok` per Posko dan Barang:**  
-   Diperjelas bahwa satu baris `Stok` merepresentasikan persediaan unik untuk kombinasi `(posko, barangLogistik)` sehingga penambahan dari `DonasiBarang` dan `Pengadaan` serta pengurangan dari `Distribusi` selalu konsisten dan atomik.
-4. **Fleksibilitas Pencatatan `Distribusi`:**  
-   Pada Tugas 1, setiap `Distribusi` mewajibkan keterlibatan `Panitia` dan `Relawan` sekaligus. Di Tugas 2, pencatatan `Distribusi` cukup merujuk pada satu `Petugas` penyalur (umumnya `Relawan` atau `Panitia`) agar tetap praktis di posko skala kecil maupun besar.
-5. **Penandaan Kelas Inti vs Kelas Fitur Variabel:**  
-   Kelas-kelas dari Tugas 1 diklasifikasikan menjadi kelas **Inti** (selalu aktif di semua produk) dan kelas **Variabel** (hanya aktif jika fitur terkait dipilih pada konfigurasi produk).
+1. **Penambahan Atribut Autentikasi & Multi-Peran pada `Petugas`:** Pada Tugas 1, `Petugas` hanya memiliki atribut identitas fisik (`namaLengkap`, `nomorTelepon`, dll.) dan dipisah secara kaku menjadi tiga subkelas (`Panitia`, `ContactPerson`, `Relawan`). Di Tugas 2, `Petugas` dilengkapi atribut `email`, `passwordHash`, `roles`, dan `aktif` agar mendukung login serta satu petugas dapat memegang lebih dari satu peran.
+2. **Pengelolaan Saldo Dana untuk `DonasiUang` dan `Pengadaan`:** Pada Tugas 1, hubungan `DonasiUang` dan `Pengadaan` bersifat *many-to-many* tanpa mekanisme kontrol saldo. Di Tugas 2, ditambahkan perhitungan saldo dana tersedia di posko serta tabel penghubung eksplisit agar total biaya `Pengadaan` tidak melebihi dana `DonasiUang` yang tersedia.
+3. **Kunci Unik Agregasi `Stok` per Posko dan Barang:** Diperjelas bahwa satu baris `Stok` merepresentasikan persediaan unik untuk kombinasi posko dan barang logistik sehingga penambahan dari `DonasiBarang` dan `Pengadaan` serta pengurangan dari `Distribusi` selalu konsisten dan atomik.
+4. **Fleksibilitas Pencatatan `Distribusi`:** Pada Tugas 1, setiap `Distribusi` mewajibkan keterlibatan `Panitia` dan `Relawan` sekaligus. Di Tugas 2, pencatatan `Distribusi` cukup merujuk pada satu `Petugas` penyalur (umumnya `Relawan` atau `Panitia`) agar tetap praktis di posko skala kecil maupun besar.
+5. **Penandaan Kelas Inti vs Kelas Fitur Variabel:** Kelas-kelas dari Tugas 1 diklasifikasikan menjadi kelas **Inti** (selalu aktif di semua produk) dan kelas **Variabel** (hanya aktif jika fitur terkait dipilih pada konfigurasi produk).
 
 ### Diagram Kelas UML (Domain Model Diperbarui)
 
@@ -150,7 +145,7 @@ classDiagram
         +String nomorTelepon
         +String asalKomunitasAtauInstansi
         +String jadwalShift
-        +RolePetugas[] roles
+        +RolePetugas roles
         +Boolean aktif
     }
     class Panitia {
@@ -252,8 +247,7 @@ classDiagram
     Stok "1" -- "*" Distribusi : mengurangi
     Pengungsi "1" -- "*" Distribusi : menerima
     Petugas "1" -- "*" Distribusi : menyalurkan
-```
-
+    
 ### 3.1 Kelas
 
 | Kelas | Fitur Pemilik | Deskripsi |
@@ -293,11 +287,11 @@ classDiagram
 
 ### 3.3 Aturan Bisnis
 
-1. Setiap penambahan `DonasiBarang` dengan kondisi `LAYAK` otomatis menambah `Stok.jumlahTersedia` pada `(posko, barangLogistik)` terkait. Donasi yang tercatat `PERLU_SORTIR` (mis. pengajuan donasi publik) baru masuk stok setelah diverifikasi menjadi `LAYAK`; status `LAYAK` bersifat final.
-2. Setiap `Pengadaan` yang berstatus `DITERIMA` otomatis menambah `Stok.jumlahTersedia` pada `(posko, barangLogistik)` terkait. Status `DITERIMA` bersifat final dan tidak dapat dikembalikan ke `DIPESAN`/`DALAM_PENGIRIMAN` (mencegah penambahan stok ganda).
+1. Setiap penambahan `DonasiBarang` dengan kondisi `LAYAK` otomatis menambah `Stok.jumlahTersedia` pada kombinasi posko dan barang logistik terkait. Donasi yang tercatat `PERLU_SORTIR` (mis. pengajuan donasi publik) baru masuk stok setelah diverifikasi menjadi `LAYAK`; status `LAYAK` bersifat final.
+2. Setiap `Pengadaan` yang berstatus `DITERIMA` otomatis menambah `Stok.jumlahTersedia` pada kombinasi posko dan barang logistik terkait. Status `DITERIMA` bersifat final dan tidak dapat dikembalikan ke `DIPESAN`/`DALAM_PENGIRIMAN` (mencegah penambahan stok ganda).
 3. Total `Pengadaan.totalBiaya` tidak boleh melebihi total saldo `DonasiUang` yang tersedia di posko terkait (total `DonasiUang` dikurangi total `Pengadaan` sebelumnya). Pengadaan wajib mengacu pada satu `KebutuhanBantuan` yang posko dan jenis barangnya sesuai dengan pengadaan.
-4. Setiap `Distribusi` harus memvalidasi bahwa `jumlahDisalurkan <= Stok.jumlahTersedia`; stok tidak pernah boleh bernilai negatif. Pengungsi penerima harus terdaftar di posko yang sama dengan asal `Stok`.
-5. Jika fitur `Identifikasi Kebutuhan` aktif, penambahan stok (donasi `LAYAK`, verifikasi donasi, atau pengadaan `DITERIMA`) otomatis menaikkan `KebutuhanBantuan.statusPemenuhan` untuk `(posko, barang)` terkait menjadi `TERPENUHI_SEBAGIAN` atau `TERPENUHI` berdasarkan perbandingan `Stok.jumlahTersedia` dengan `KebutuhanBantuan.jumlahDibutuhkan`. Status hanya dinaikkan, tidak diturunkan otomatis.
+4. Setiap `Distribusi` harus memvalidasi bahwa `jumlahDisalurkan` tidak melebihi `Stok.jumlahTersedia`; stok tidak pernah boleh bernilai negatif. Pengungsi penerima harus terdaftar di posko yang sama dengan asal `Stok`.
+5. Jika fitur `Identifikasi Kebutuhan` aktif, penambahan stok (donasi `LAYAK`, verifikasi donasi, atau pengadaan `DITERIMA`) otomatis menaikkan `KebutuhanBantuan.statusPemenuhan` untuk posko dan barang terkait menjadi `TERPENUHI_SEBAGIAN` atau `TERPENUHI` berdasarkan perbandingan `Stok.jumlahTersedia` dengan `KebutuhanBantuan.jumlahDibutuhkan`. Status hanya dinaikkan, tidak diturunkan otomatis.
 6. Pada mode `Posko Tunggal` (`shelterScale = SINGLE`), seluruh data operasional dan laporan dibatasi pada posko utama (posko yang pertama didirikan); permintaan yang menyasar posko lain ditolak dengan `409 SHELTER_SCOPE_VIOLATION`.
 
 ---
@@ -341,57 +335,48 @@ flowchart TD
 
     Bahasa -->|XOR| ID["Bahasa Indonesia"]
     Bahasa -->|XOR| EN["Bahasa Inggris"]
-```
-
-### 4.1 Cara Membaca Model
-
-- **Garis penuh (Wajib):** Fitur selalu hadir pada setiap konfigurasi produk yang valid.
-- **Garis putus-putus (Opsional):** Fitur dapat dinyalakan (`true`) atau dimatikan (`false`) per konfigurasi produk.
-- **Grup OR (`Mode Verifikasi Distribusi`):** Produk harus memilih minimal satu dari `Catat Penerima & Jumlah` atau `Tanda Tangan / Paraf Digital`, dan boleh memilih keduanya.
-- **Grup XOR (`Skala Operasi Posko` dan `Bahasa Antarmuka`):** Produk harus memilih tepat satu opsi dari masing-masing grup.
-
+    
 ### 4.2 Batasan Lintas-Pohon (*Cross-Tree Constraints*)
 
 Validator konfigurasi (`FR-CFG-01`) memeriksa empat aturan logika berikut saat aplikasi dinyalakan:
 
 | ID | Aturan | Formula Logika | Alasan Domain |
 | :--- | :--- | :--- | :--- |
-| **C1** | Pengadaan ke Pemasok membutuhkan Donasi Uang | `Pengadaan → DonasiUang` | Sumber dana pengadaan logistik berasal khusus dari donasi uang yang diterima posko. |
-| **C2** | Pengadaan ke Pemasok membutuhkan Identifikasi Kebutuhan Bantuan | `Pengadaan → KebutuhanBantuan` | Panitia membeli barang dari pemasok berdasarkan daftar kebutuhan bantuan yang masih kurang. |
-| **C3** | Prioritas Kelompok Rentan membutuhkan Identifikasi Kebutuhan Bantuan | `PrioritasRentan → KebutuhanBantuan` | Penyaluran prioritas bagi balita/lansia/disabilitas mengacu pada pemetaan kebutuhan kelompok rentan. |
-| **C4** | Posko Tunggal tidak boleh bersama Narahubung (ContactPerson) | `¬(PoskoTunggal ∧ ContactPerson)` | Pada posko kecil tunggal, komunikasi dan penerimaan donasi langsung ditangani oleh Panitia tanpa peran ContactPerson terpisah. |
+| **C1** | Pengadaan ke Pemasok membutuhkan Donasi Uang | Pengadaan mengimplikasi DonasiUang | Sumber dana pengadaan logistik berasal khusus dari donasi uang yang diterima posko. |
+| **C2** | Pengadaan ke Pemasok membutuhkan Identifikasi Kebutuhan Bantuan | Pengadaan mengimplikasi KebutuhanBantuan | Panitia membeli barang dari pemasok berdasarkan daftar kebutuhan bantuan yang masih kurang. |
+| **C3** | Prioritas Kelompok Rentan membutuhkan Identifikasi Kebutuhan Bantuan | PrioritasRentan mengimplikasi KebutuhanBantuan | Penyaluran prioritas bagi balita/lansia/disabilitas mengacu pada pemetaan kebutuhan kelompok rentan. |
+| **C4** | Posko Tunggal tidak boleh bersama Narahubung (ContactPerson) | NOT (PoskoTunggal AND ContactPerson) | Pada posko kecil tunggal, komunikasi dan penerimaan donasi langsung ditangani oleh Panitia tanpa peran ContactPerson terpisah. |
 
 ### 4.3 Contoh Konfigurasi Produk
 
 Tiga konfigurasi produk didefinisikan untuk menguji keseluruhan ruang variasi model fitur dan memenuhi batasan C1–C4:
 
-| Fitur | P1: Posko Ringkas *(Live #1)* | P2: Posko Terpadu *(Live #2)* | P3: Posko NGO |
+| Fitur | P1: Posko Ringkas (Live 1) | P2: Posko Terpadu (Live 2) | P3: Posko NGO |
 | :--- | :--- | :--- | :--- |
 | **Operasional Inti Posko** | Ya | Ya | Ya |
 | **Donasi Barang** | Ya | Ya | Ya |
-| **Donasi Uang** | – | Ya | Ya |
-| **Narahubung (ContactPerson)** | – | Ya | – |
+| **Donasi Uang** | Tidak | Ya | Ya |
+| **Narahubung (ContactPerson)** | Tidak | Ya | Tidak |
 | **Stok Dasar** | Ya | Ya | Ya |
-| **Pemantauan Kedaluwarsa** | – | Ya | Ya |
-| **Identifikasi Kebutuhan Bantuan** | – | Ya | Ya |
-| **Pengadaan ke Pemasok** | – | Ya | Ya |
-| **Catat Penerima & Jumlah** | Ya | Ya | Ya |
-| **Tanda Tangan / Paraf Digital** | – | Ya | – |
-| **Prioritas Kelompok Rentan** | – | Ya | Ya |
+| **Pemantauan Kedaluwarsa** | Tidak | Ya | Ya |
+| **Identifikasi Kebutuhan Bantuan** | Tidak | Ya | Ya |
+| **Pengadaan ke Pemasok** | Tidak | Ya | Ya |
+| **Catat Penerima dan Jumlah** | Ya | Ya | Ya |
+| **Tanda Tangan / Paraf Digital** | Tidak | Ya | Tidak |
+| **Prioritas Kelompok Rentan** | Tidak | Ya | Ya |
 | **Ringkasan Logistik Posko** | Ya | Ya | Ya |
-| **Ekspor Laporan CSV** | – | Ya | Ya |
-| **Portal Transparansi Publik** | – | Ya | Ya |
-| **Skala Operasi Posko (XOR)** | `Posko Tunggal` | `Multi-Posko` | `Posko Tunggal` |
-| **Bahasa Antarmuka (XOR)** | `Bahasa Indonesia` | `Bahasa Indonesia` | `Bahasa Inggris` |
+| **Ekspor Laporan CSV** | Tidak | Ya | Ya |
+| **Portal Transparansi Publik** | Tidak | Ya | Ya |
+| **Skala Operasi Posko (XOR)** | Posko Tunggal | Multi-Posko | Posko Tunggal |
+| **Bahasa Antarmuka (XOR)** | Bahasa Indonesia | Bahasa Indonesia | Bahasa Inggris |
 
-**Contoh Validasi Batasan:**  
-Jika seseorang mencoba membuat konfigurasi turunan dari **P1 (Posko Ringkas)** lalu menyalakan `Pengadaan ke Pemasok` tanpa menyalakan `Donasi Uang` dan `Identifikasi Kebutuhan Bantuan`, maka validator konfigurasi (`FR-CFG-01`) akan menolak menjalankan aplikasi dengan pesan pelanggaran aturan **C1** dan **C2**.
+**Contoh Validasi Batasan:** Jika seseorang mencoba membuat konfigurasi turunan dari **P1 (Posko Ringkas)** lalu menyalakan `Pengadaan ke Pemasok` tanpa menyalakan `Donasi Uang` dan `Identifikasi Kebutuhan Bantuan`, maka validator konfigurasi (`FR-CFG-01`) akan menolak menjalankan aplikasi dengan pesan pelanggaran aturan **C1** dan **C2**.
 
 ---
 
 ## 5. Kebutuhan Fungsional
 
-Daftar kebutuhan fungsional berikut menggunakan konvensi ID `FR-<AREA>-<NOMOR>` dan dipetakan ke fitur pemilik serta prioritas MoSCoW.
+Daftar kebutuhan fungsional berikut menggunakan konvensi ID `FR-AREA-NOMOR` dan dipetakan ke fitur pemilik serta prioritas MoSCoW.
 
 ### 5.1 Bencana, Wilayah, dan Posko
 
@@ -423,14 +408,14 @@ Daftar kebutuhan fungsional berikut menggunakan konvensi ID `FR-<AREA>-<NOMOR>` 
 | :--- | :--- | :--- | :--- |
 | `FR-LOG-01` | Panitia dapat mengelola katalog `BarangLogistik` (nama, kategori, satuan dasar, penanda mudah kedaluwarsa) dan memantau `Stok` tersedia per posko. | Inti | Must |
 | `FR-LOG-02` | Sistem menampilkan indikator peringatan dan filter untuk `Stok` yang memiliki `tanggalKedaluwarsaTerdekat` dalam rentang ≤ 14 hari atau sudah kedaluwarsa. | Pemantauan Kedaluwarsa | Must |
-| `FR-PRO-01` | Panitia dapat mengelola data `Pemasok` dan mencatat transaksi `Pengadaan` barang yang wajib mengacu pada `KebutuhanBantuan` yang sesuai dengan posko & jenis barang, serta dibiayai dari saldo `DonasiUang` yang tersedia. | Pengadaan ke Pemasok | Must |
+| `FR-PRO-01` | Panitia dapat mengelola data `Pemasok` dan mencatat transaksi `Pengadaan` barang yang wajib mengacu pada `KebutuhanBantuan` yang sesuai dengan posko dan jenis barang, serta dibiayai dari saldo `DonasiUang` yang tersedia. | Pengadaan ke Pemasok | Must |
 | `FR-PRO-02` | Ketika status pengiriman `Pengadaan` diubah menjadi `DITERIMA`, sistem otomatis menambahkan `jumlahDibeli` ke `Stok` posko. Status `DITERIMA` bersifat final (tidak dapat dikembalikan). | Pengadaan ke Pemasok | Must |
 
 ### 5.5 Distribusi Bantuan
 
 | ID | Kebutuhan | Fitur Pemilik | Prioritas |
 | :--- | :--- | :--- | :--- |
-| `FR-DST-01` | Relawan atau Panitia dapat mencatat `Distribusi` barang dari `Stok` posko ke `Pengungsi` tertentu; sistem memvalidasi stok mencukupi dan mengurangi `Stok.jumlahTersedia`. | Catat Penerima & Jumlah | Must |
+| `FR-DST-01` | Relawan atau Panitia dapat mencatat `Distribusi` barang dari `Stok` posko ke `Pengungsi` tertentu; sistem memvalidasi stok mencukupi dan mengurangi `Stok.jumlahTersedia`. | Catat Penerima dan Jumlah | Must |
 | `FR-DST-02` | Saat mencatat `Distribusi`, petugas dapat mengambil tanda tangan/paraf digital penerima pada kanvas antarmuka dan menyimpannya sebagai bukti serah terima. | Tanda Tangan / Paraf Digital | Should |
 
 ### 5.6 Pelaporan dan Transparansi Publik
@@ -513,7 +498,7 @@ Fitur: Validasi konfigurasi SPL tidak valid (FR-CFG-01)
 | **Bencana & Posko** | Panitia | Inti / Multi-Posko | Daftar bencana, wilayah terdampak, form tambah bencana, dan pengelola posko (tambah/ubah status & kapasitas) |
 | **Data Pengungsi** | Panitia, Relawan | Inti | Tabel pengungsi, pencarian nama/NIK, filter kelompok rentan, form tambah/ubah |
 | **Kebutuhan Bantuan** | Panitia, ContactPerson | Identifikasi Kebutuhan | Daftar kebutuhan posko per prioritas, form catat kebutuhan, dan pembaruan status pemenuhan |
-| **Penerimaan Donasi** | Panitia, ContactPerson | Inti / Donasi Uang / CP | Tab Donasi Barang dan Donasi Uang, data donatur, tanda terima, verifikasi kelayakan donasi barang (`PERLU_SORTIR` → `LAYAK`) |
+| **Penerimaan Donasi** | Panitia, ContactPerson | Inti / Donasi Uang / CP | Tab Donasi Barang dan Donasi Uang, data donatur, tanda terima, verifikasi kelayakan donasi barang (`PERLU_SORTIR` menjadi `LAYAK`) |
 | **Stok & Katalog Barang** | Panitia, Relawan | Inti / Kedaluwarsa | Master `BarangLogistik`, jumlah stok tersedia, peringatan & filter stok kedaluwarsa/mendekati kedaluwarsa |
 | **Pengadaan & Pemasok** | Panitia | Pengadaan ke Pemasok | Daftar pemasok (tambah pemasok), transaksi pembelian dari saldo donasi uang mengacu pada `KebutuhanBantuan`, update terima barang |
 | **Distribusi Bantuan** | Panitia, Relawan | Inti / TTD Digital | Form penyaluran stok ke pengungsi (pengungsi difilter per posko stok & prioritas rentan), kanvas tanda tangan digital, riwayat |
@@ -529,16 +514,16 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 | `POST /api/auth/login` | Login petugas dan membuat sesi | Publik | Inti |
 | `POST /api/auth/logout` | Keluar dari sesi aktif | Semua Petugas | Inti |
 | `GET /api/auth/me` | Mengambil profil petugas yang sedang login | Semua Petugas | Inti |
-| `GET /api/config` | Mengambil konfigurasi produk aktif & metadata fitur | Publik/Staf | Inti |
-| `GET, POST, PATCH /api/disasters` | Melihat, menambah, atau memperbarui kejadian bencana & wilayah | Panitia (POST/PATCH), Semua (GET) | Inti |
+| `GET /api/config` | Mengambil konfigurasi produk aktif dan metadata fitur | Publik/Staf | Inti |
+| `GET, POST, PATCH /api/disasters` | Melihat, menambah, atau memperbarui kejadian bencana dan wilayah | Panitia (POST/PATCH), Semua (GET) | Inti |
 | `GET, POST, PATCH /api/shelters` | Mengelola data posko aktif / multi-posko | Panitia (POST/PATCH), Semua (GET) | Inti / Multi-Posko |
-| `GET, POST, PATCH /api/refugees` | Mengelola dan mencari data pengungsi (`?q=`, `?kelompokRentan=`, `?rentan=true`) | Panitia, Relawan | Inti |
-| `GET, POST, PATCH /api/needs` | Mengelola daftar kebutuhan bantuan posko & status pemenuhan | Panitia, ContactPerson | Identifikasi Kebutuhan |
+| `GET, POST, PATCH /api/refugees` | Mengelola dan mencari data pengungsi (parameter `q`, `kelompokRentan`, `rentan`) | Panitia, Relawan | Inti |
+| `GET, POST, PATCH /api/needs` | Mengelola daftar kebutuhan bantuan posko dan status pemenuhan | Panitia, ContactPerson | Identifikasi Kebutuhan |
 | `GET, POST /api/items` | Mengelola master `BarangLogistik` dan melihat `Stok` | Panitia (POST), Semua (GET) | Inti |
 | `GET, POST, PATCH /api/donations` | Mencatat/melihat `DonasiBarang` dan `DonasiUang`, serta verifikasi kelayakan donasi barang | Panitia, ContactPerson | Inti / Donasi Uang |
 | `GET, POST, PATCH /api/procurements` | Mengelola `Pemasok` dan `Pengadaan` barang | Panitia | Pengadaan ke Pemasok |
 | `GET, POST /api/distributions` | Mencatat dan melihat `Distribusi` ke pengungsi | Panitia, Relawan | Inti / TTD Digital |
-| `GET /api/reports/summary` | Mengambil metrik dashboard logistik & riwayat distribusi terkini | Semua Petugas | Inti |
+| `GET /api/reports/summary` | Mengambil metrik dashboard logistik dan riwayat distribusi terkini | Semua Petugas | Inti |
 | `GET /api/reports/export.csv` | Mengunduh laporan CSV (distribusi, donasi, stok, kebutuhan) dengan rentang tanggal `from`/`to` | Panitia | Ekspor Laporan CSV |
 | `GET, POST, PATCH /api/users` | Mengelola akun, peran, dan spesialisasi petugas | Panitia | Inti |
 | `GET /api/public/overview` | Mengambil ringkasan kebutuhan, transparansi, katalog, dan narahubung publik | Publik | Portal Transparansi |
@@ -550,11 +535,11 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 
 | Fitur | Jenis | ID Kebutuhan | Kelas Domain | Endpoint API |
 | :--- | :--- | :--- | :--- | :--- |
-| Operasional Inti (Posko, Pengungsi, Stok, Konfigurasi, Akun) | Wajib | `FR-POS-01`, `FR-REF-01`, `FR-LOG-01`, `FR-REP-01`, `FR-USR-01..02`, `FR-CFG-01..02` | `Bencana`, `Wilayah`, `Posko`, `Pengungsi`, `Petugas`, `BarangLogistik`, `Stok` | `/api/auth/*`, `/api/config`, `/api/disasters`, `/api/shelters`, `/api/refugees`, `/api/items`, `/api/reports/summary`, `/api/users` |
+| Operasional Inti (Posko, Pengungsi, Stok, Konfigurasi, Akun) | Wajib | `FR-POS-01`, `FR-REF-01`, `FR-LOG-01`, `FR-REP-01`, `FR-USR-01`, `FR-USR-02`, `FR-CFG-01`, `FR-CFG-02` | `Bencana`, `Wilayah`, `Posko`, `Pengungsi`, `Petugas`, `BarangLogistik`, `Stok` | `/api/auth/*`, `/api/config`, `/api/disasters`, `/api/shelters`, `/api/refugees`, `/api/items`, `/api/reports/summary`, `/api/users` |
 | Donasi Barang | Wajib | `FR-DON-01` | `Donatur`, `Donasi`, `DonasiBarang` | `/api/donations` |
-| Catat Penerima & Jumlah | OR | `FR-DST-01` | `Distribusi` | `/api/distributions` |
+| Catat Penerima dan Jumlah | OR | `FR-DST-01` | `Distribusi` | `/api/distributions` |
 | Posko Tunggal / Multi-Posko | XOR | `FR-POS-02`, `FR-POS-03` | `Posko` | `/api/shelters`, `/api/donations`, `/api/items`, `/api/needs`, `/api/procurements`, `/api/refugees`, `/api/distributions`, `/api/reports/*`, `/api/public/*` |
-| Bahasa Antarmuka (ID / EN) | XOR | `FR-CFG-03` | — | `/api/config` |
+| Bahasa Antarmuka (ID atau EN) | XOR | `FR-CFG-03` | — | `/api/config` |
 | Donasi Uang | Opsional | `FR-DON-02` | `DonasiUang` | `/api/donations` |
 | Narahubung (ContactPerson) | Opsional | `FR-DON-03` | `ContactPerson` | `/api/users`, `/api/donations`, `/api/needs`, `/api/public/overview` |
 | Identifikasi Kebutuhan Bantuan | Opsional | `FR-REF-02` | `KebutuhanBantuan` | `/api/needs`, `/api/procurements` |
@@ -574,7 +559,7 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 | Lapisan | Pilihan Teknologi | Alasan |
 | :--- | :--- | :--- |
 | **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS | Ekosistem modern, performa tinggi, dan cepat dikembangkan. |
-| **UI & Animasi** | shadcn/ui, Framer Motion, Lucide Icons, Recharts | Tampilan bersih, profesional, dengan transisi/animasi halus dan grafik interaktif. |
+| **UI dan Animasi** | shadcn/ui, Framer Motion, Lucide Icons, Recharts | Tampilan bersih, profesional, dengan transisi/animasi halus dan grafik interaktif. |
 | **Backend API** | Next.js Route Handlers (`/api/*`) + Zod | Satu repositori dengan validasi skema JSON yang aman dan terpadu. |
 | **Basis Data** | PostgreSQL 15 + Prisma ORM | Pemodelan relasional kuat langsung dari 18 kelas domain dan transaksi stok atomik. |
 | **Pengujian** | Vitest | Menguji validator konfigurasi SPL (`FR-CFG-01`) serta logika bisnis inti secara otomatis. |
@@ -583,14 +568,21 @@ Seluruh endpoint di bawah `/api/*` (kecuali `/api/auth/login`, `/api/config`, da
 ### 9.2 Cara Variabilitas Diwujudkan
 
 1. Setiap produk didefinisikan dalam file JSON terstruktur di folder `config/products/` (misalnya `posko-ringkas.json`, `posko-terpadu.json`, `posko-ngo.json`).
-2. Modul validator (`src/lib/spl/validator.ts`) membaca konfigurasi aktif berdasarkan `PRODUCT_CONFIG` dan memverifikasi aturan grup OR/XOR serta batasan lintas-pohon `C1–C4` (`FR-CFG-01`). Validasi dijalankan saat startup melalui `src/instrumentation.ts` (server menolak berjalan bila konfigurasi tidak valid), dan setiap *request* API juga dilindungi `configGuard()` yang mengembalikan `500 INVALID_PRODUCT_CONFIG` bila konfigurasi gagal dimuat.
+2. Modul validator (`src/lib/spl/validator.ts`) membaca konfigurasi aktif berdasarkan `PRODUCT_CONFIG` dan memverifikasi aturan grup OR/XOR serta batasan lintas-pohon C1 sampai C4 (`FR-CFG-01`). Validasi dijalankan saat startup melalui `src/instrumentation.ts` (server menolak berjalan bila konfigurasi tidak valid), dan setiap *request* API juga dilindungi `configGuard()` yang mengembalikan `500 INVALID_PRODUCT_CONFIG` bila konfigurasi gagal dimuat.
 3. Endpoint `GET /api/config` mengirimkan daftar fitur aktif ke frontend sehingga navigasi sidebar, tombol aksi, dan halaman hanya merender fitur yang aktif (`FR-CFG-02`).
 4. Setiap endpoint API fitur opsional dilindungi oleh *feature guard* `requireFeature()` yang langsung mengembalikan HTTP `404 FEATURE_DISABLED` apabila fitur tersebut tidak aktif pada konfigurasi produk berjalan. Fitur `contactPerson` juga ditegakkan pada sesi login, manajemen pengguna, dan data narahubung publik.
 5. Pembatasan lingkup posko mode `Posko Tunggal` (`FR-POS-02`) dipusatkan di `src/lib/spl/scope.ts` (`resolvePoskoScope`/`validatePoskoScope`) dan dipakai seluruh endpoint operasional serta laporan.
 
 ### 9.3 Rencana Pengembangan
 
-1. **Iterasi 1 — Fondasi & SPL Core:** Setup proyek Next.js, skema Prisma, pemuat & validator konfigurasi SPL, autentikasi, serta endpoint/UI Inti (`Bencana`, `Wilayah`, `Posko`, `Pengungsi`).
+1. **Iterasi 1 — Fondasi dan SPL Core:** Setup proyek Next.js, skema Prisma, pemuat dan validator konfigurasi SPL, autentikasi, serta endpoint/UI Inti (`Bencana`, `Wilayah`, `Posko`, `Pengungsi`).
 2. **Iterasi 2 — Alur Logistik Inti:** Implementasi `BarangLogistik`, `Stok`, `DonasiBarang`, `Distribusi` dasar, dan Dashboard Ringkasan (rilis varian **P1: Posko Ringkas**).
-3. **Iterasi 3 — Fitur Variabel Lanjutan:** Implementasi `DonasiUang`, `KebutuhanBantuan`, `Pengadaan` & `Pemasok`, `Pemantauan Kedaluwarsa`, `Tanda Tangan Digital`, `Ekspor CSV`, `Multi-Posko`, dan `Portal Transparansi Publik` (rilis varian **P2: Posko Terpadu**).
-4. **Iterasi 4 — Pengujian, Deployment & Dokumentasi:** Pengujian otomatis Vitest dengan keterlacakan ID SRS, *deployment* 2 URL *live*, serta penyusunan dokumentasi akhir di `docs/` dan `README.md`.
+3. **Iterasi 3 — Fitur Variabel Lanjutan:** Implementasi `DonasiUang`, `KebutuhanBantuan`, `Pengadaan` dan `Pemasok`, `Pemantauan Kedaluwarsa`, `Tanda Tangan Digital`, `Ekspor CSV`, `Multi-Posko`, dan `Portal Transparansi Publik` (rilis varian **P2: Posko Terpadu**).
+4. **Iterasi 4 — Pengujian, Deployment dan Dokumentasi:** Pengujian otomatis Vitest dengan keterlacakan ID SRS, *deployment* 2 URL *live*, serta penyusunan dokumentasi akhir di `docs/` dan `README.md`.
+
+### 9.3 Rencana Pengembangan
+
+1. **Iterasi 1 — Fondasi dan SPL Core:** Setup proyek Next.js, skema Prisma, pemuat dan validator konfigurasi SPL, autentikasi, serta endpoint/UI Inti (`Bencana`, `Wilayah`, `Posko`, `Pengungsi`).
+2. **Iterasi 2 — Alur Logistik Inti:** Implementasi `BarangLogistik`, `Stok`, `DonasiBarang`, `Distribusi` dasar, dan Dashboard Ringkasan (rilis varian **P1: Posko Ringkas**).
+3. **Iterasi 3 — Fitur Variabel Lanjutan:** Implementasi `DonasiUang`, `KebutuhanBantuan`, `Pengadaan` dan `Pemasok`, `Pemantauan Kedaluwarsa`, `Tanda Tangan Digital`, `Ekspor CSV`, `Multi-Posko`, dan `Portal Transparansi Publik` (rilis varian **P2: Posko Terpadu**).
+4. **Iterasi 4 — Pengujian, Deployment dan Dokumentasi:** Pengujian otomatis Vitest dengan keterlacakan ID SRS, *deployment* 2 URL *live*, serta penyusunan dokumentasi akhir di `docs/` dan `README.md`.
