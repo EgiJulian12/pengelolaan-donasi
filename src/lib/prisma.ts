@@ -1,3 +1,4 @@
+// NFR-06 — singleton PrismaClient untuk transaksi basis data atomik.
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {

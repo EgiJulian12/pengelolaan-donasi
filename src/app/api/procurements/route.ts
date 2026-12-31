@@ -1,3 +1,4 @@
+// FR-PRO-01 & FR-PRO-02 — pengelolaan pemasok/pengadaan, validasi saldo donasi uang, dan penerimaan barang final.
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";

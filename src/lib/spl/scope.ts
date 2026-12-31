@@ -1,3 +1,4 @@
+// FR-POS-02 & FR-POS-03 — pembatasan cakupan posko pada mode Posko Tunggal dan Multi-Posko.
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getProductConfig } from "./validator";

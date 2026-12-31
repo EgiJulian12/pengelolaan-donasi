@@ -1,9 +1,25 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { loadProductConfig } from "../src/lib/spl/validator";
+import { buildSeedPlan } from "./seed-plan";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  // Seed mengikuti PRODUCT_CONFIG agar data awal konsisten dengan varian produk
+  // (mis. posko-ringkas tidak dibuatkan posko lapangan, donasi uang, atau akun ContactPerson).
+  const config = loadProductConfig();
+  const plan = buildSeedPlan(config);
+  console.log(
+    `[Seed] Konfigurasi produk aktif: ${config.id} ` +
+      `(posko lapangan: ${plan.secondaryShelter ? "ya" : "tidak"}, ` +
+      `donasi uang: ${plan.cashDonation ? "ya" : "tidak"}, ` +
+      `ContactPerson: ${plan.contactPerson ? "ya" : "tidak"}, ` +
+      `kebutuhan bantuan: ${plan.needsAssessment ? "ya" : "tidak"}, ` +
+      `pemasok: ${plan.procurement ? "ya" : "tidak"}, ` +
+      `kedaluwarsa: ${plan.expiryTracking ? "ya" : "tidak"})`
+  );
+
   const existingUser = await prisma.petugas.findUnique({
     where: { email: "panitia@poskolog.id" },
   });
@@ -39,7 +55,7 @@ async function main() {
     data: { bencanaId: bencana1.id, wilayahId: wilayah1.id },
   });
 
-  // 2. Posko Utama & Posko Lapangan
+  // 2. Posko Utama (selalu) & Posko Lapangan (hanya varian Multi-Posko)
   const poskoUtama = await prisma.posko.create({
     data: {
       namaPosko: "Posko Utama Pendopo Garut",
@@ -47,28 +63,33 @@ async function main() {
       tanggalDidirikan: new Date("2026-12-10T08:00:00Z"),
       kapasitasTampung: 350,
       statusOperasional: "AKTIF",
-      namaBank: "BNI",
-      nomorRekening: "0123456789",
-      namaPemilikRekening: "PoskoLog Tanggap Darurat Garut",
+      // Rekening tujuan transfer hanya relevan bila Donasi Uang aktif.
+      namaBank: plan.cashDonation ? "BNI" : null,
+      nomorRekening: plan.cashDonation ? "0123456789" : null,
+      namaPemilikRekening: plan.cashDonation ? "PoskoLog Tanggap Darurat Garut" : null,
       bencanaId: bencana1.id,
       wilayahId: wilayah1.id,
     },
   });
 
-  const poskoLapangan = await prisma.posko.create({
-    data: {
-      namaPosko: "Posko Lapangan Pameungpeuk",
-      alamatLokasi: "GOR Kec. Pameungpeuk, Garut",
-      tanggalDidirikan: new Date("2026-12-11T08:00:00Z"),
-      kapasitasTampung: 180,
-      statusOperasional: "AKTIF",
-      namaBank: "BRI",
-      nomorRekening: "0987654321",
-      namaPemilikRekening: "PoskoLog Tanggap Darurat Pameungpeuk",
-      bencanaId: bencana1.id,
-      wilayahId: wilayah1.id,
-    },
-  });
+  const poskoLapangan = plan.secondaryShelter
+    ? await prisma.posko.create({
+        data: {
+          namaPosko: "Posko Lapangan Pameungpeuk",
+          alamatLokasi: "GOR Kec. Pameungpeuk, Garut",
+          tanggalDidirikan: new Date("2026-12-11T08:00:00Z"),
+          kapasitasTampung: 180,
+          statusOperasional: "AKTIF",
+          namaBank: plan.cashDonation ? "BRI" : null,
+          nomorRekening: plan.cashDonation ? "0987654321" : null,
+          namaPemilikRekening: plan.cashDonation
+            ? "PoskoLog Tanggap Darurat Pameungpeuk"
+            : null,
+          bencanaId: bencana1.id,
+          wilayahId: wilayah1.id,
+        },
+      })
+    : null;
 
   // 3. Petugas Demo (satu akun per peran, sandi semua: password123)
   const petugasPanitia = await prisma.petugas.create({
@@ -91,26 +112,28 @@ async function main() {
     },
   });
 
-  await prisma.petugas.create({
-    data: {
-      namaLengkap: "Akmal Nursalim (Narahubung)",
-      email: "cp@poskolog.id",
-      passwordHash,
-      nomorTelepon: "081223344552",
-      asalKomunitasAtauInstansi: "Relawan Nusantara",
-      jadwalShift: "Siaga Harian (08:00 - 20:00)",
-      roles: ["CONTACT_PERSON"],
-      aktif: true,
-      poskoId: poskoUtama.id,
-      contactPerson: {
-        create: {
-          saluranKomunikasi: "WhatsApp & Hotline Posko",
-          jamSiaga: "08:00 - 20:00 WIB",
-          areaLayananDonatur: "Wilayah Jawa Barat",
+  if (plan.contactPerson) {
+    await prisma.petugas.create({
+      data: {
+        namaLengkap: "Akmal Nursalim (Narahubung)",
+        email: "cp@poskolog.id",
+        passwordHash,
+        nomorTelepon: "081223344552",
+        asalKomunitasAtauInstansi: "Relawan Nusantara",
+        jadwalShift: "Siaga Harian (08:00 - 20:00)",
+        roles: ["CONTACT_PERSON"],
+        aktif: true,
+        poskoId: poskoUtama.id,
+        contactPerson: {
+          create: {
+            saluranKomunikasi: "WhatsApp & Hotline Posko",
+            jamSiaga: "08:00 - 20:00 WIB",
+            areaLayananDonatur: "Wilayah Jawa Barat",
+          },
         },
       },
-    },
-  });
+    });
+  }
 
   await prisma.petugas.create({
     data: {
@@ -173,6 +196,8 @@ async function main() {
   // 5. Stok Awal
   const nearExpiryDate = new Date();
   nearExpiryDate.setDate(nearExpiryDate.getDate() + 10);
+  const expiryDate = plan.expiryTracking ? nearExpiryDate : null;
+  const longExpiryDate = plan.expiryTracking ? new Date("2027-08-01T00:00:00Z") : null;
 
   const stokBeras = await prisma.stok.create({
     data: {
@@ -180,7 +205,7 @@ async function main() {
       barangLogistikId: beras.id,
       jumlahTersedia: 60,
       lokasiPenyimpanan: "Gudang A1",
-      tanggalKedaluwarsaTerdekat: new Date("2027-08-01T00:00:00Z"),
+      tanggalKedaluwarsaTerdekat: longExpiryDate,
     },
   });
 
@@ -190,16 +215,18 @@ async function main() {
       barangLogistikId: susuBalita.id,
       jumlahTersedia: 25,
       lokasiPenyimpanan: "Gudang Dingin B1",
-      tanggalKedaluwarsaTerdekat: nearExpiryDate,
+      tanggalKedaluwarsaTerdekat: expiryDate,
     },
   });
 
+  // Stok selimut diletakkan di posko lapangan bila ada; pada varian Posko Tunggal
+  // stok tersebut disimpan di posko utama.
   await prisma.stok.create({
     data: {
-      poskoId: poskoLapangan.id,
+      poskoId: poskoLapangan?.id ?? poskoUtama.id,
       barangLogistikId: selimut.id,
       jumlahTersedia: 45,
-      lokasiPenyimpanan: "Tenda Logistik 2",
+      lokasiPenyimpanan: poskoLapangan ? "Tenda Logistik 2" : "Gudang A1",
     },
   });
 
@@ -228,17 +255,19 @@ async function main() {
     },
   });
 
-  await prisma.pengungsi.create({
-    data: {
-      namaLengkap: "Rina Marlina",
-      nomorIdentitas: "3205016007230003",
-      usia: 3,
-      jenisKelamin: "Perempuan",
-      kelompokRentan: "BALITA",
-      kondisiKesehatan: "Sehat",
-      poskoId: poskoLapangan.id,
-    },
-  });
+  if (poskoLapangan) {
+    await prisma.pengungsi.create({
+      data: {
+        namaLengkap: "Rina Marlina",
+        nomorIdentitas: "3205016007230003",
+        usia: 3,
+        jenisKelamin: "Perempuan",
+        kelompokRentan: "BALITA",
+        kondisiKesehatan: "Sehat",
+        poskoId: poskoLapangan.id,
+      },
+    });
+  }
 
   // 7. Donatur & Donasi Awal
   const donatur1 = await prisma.donatur.create({
@@ -264,60 +293,67 @@ async function main() {
           jumlahBarang: 65,
           satuan: "Karung",
           kondisiKelayakan: "LAYAK",
-          tanggalKedaluwarsa: new Date("2027-08-01T00:00:00Z"),
+          tanggalKedaluwarsa: longExpiryDate,
         },
       },
     },
   });
 
-  await prisma.donasi.create({
-    data: {
-      nomorTandaTerima: "DON-SEED-002",
-      jenisDonasi: "UANG",
-      catatanPenerimaan: "Dana operasional pengadaan obat & susu",
-      poskoId: poskoUtama.id,
-      donaturId: donatur1.id,
-      petugasId: petugasDemo.id,
-      uang: {
-        create: {
-          nominalUang: 15000000,
-          mataUang: "IDR",
-          caraPenyerahan: "Transfer Bank",
-          peruntukanDana: "Pengadaan Logistik Darurat",
+  // Donasi uang hanya dibuat bila fitur cashDonation aktif.
+  if (plan.cashDonation) {
+    await prisma.donasi.create({
+      data: {
+        nomorTandaTerima: "DON-SEED-002",
+        jenisDonasi: "UANG",
+        catatanPenerimaan: "Dana operasional pengadaan obat & susu",
+        poskoId: poskoUtama.id,
+        donaturId: donatur1.id,
+        petugasId: petugasDemo.id,
+        uang: {
+          create: {
+            nominalUang: 15000000,
+            mataUang: "IDR",
+            caraPenyerahan: "Transfer Bank",
+            peruntukanDana: "Pengadaan Logistik Darurat",
+          },
         },
       },
-    },
-  });
+    });
+  }
 
-  // 8. Kebutuhan Bantuan & Pemasok
-  await prisma.kebutuhanBantuan.create({
-    data: {
-      poskoId: poskoUtama.id,
-      barangLogistikId: obatP3K.id,
-      jumlahDibutuhkan: 40,
-      tingkatPrioritas: "KRITIS",
-      statusPemenuhan: "BELUM_TERPENUHI",
-    },
-  });
+  // 8. Kebutuhan Bantuan (hanya bila needsAssessment aktif) & Pemasok (hanya bila procurement aktif)
+  if (plan.needsAssessment) {
+    await prisma.kebutuhanBantuan.create({
+      data: {
+        poskoId: poskoUtama.id,
+        barangLogistikId: obatP3K.id,
+        jumlahDibutuhkan: 40,
+        tingkatPrioritas: "KRITIS",
+        statusPemenuhan: "BELUM_TERPENUHI",
+      },
+    });
 
-  await prisma.kebutuhanBantuan.create({
-    data: {
-      poskoId: poskoUtama.id,
-      barangLogistikId: susuBalita.id,
-      jumlahDibutuhkan: 50,
-      tingkatPrioritas: "TINGGI",
-      statusPemenuhan: "TERPENUHI_SEBAGIAN",
-    },
-  });
+    await prisma.kebutuhanBantuan.create({
+      data: {
+        poskoId: poskoUtama.id,
+        barangLogistikId: susuBalita.id,
+        jumlahDibutuhkan: 50,
+        tingkatPrioritas: "TINGGI",
+        statusPemenuhan: "TERPENUHI_SEBAGIAN",
+      },
+    });
+  }
 
-  await prisma.pemasok.create({
-    data: {
-      namaPemasok: "Apotek & Alkes Sehat Sentosa",
-      jenisUsaha: "Farmasi & Alat Kesehatan",
-      alamatToko: "Jl. Ahmad Yani No. 45, Garut",
-      nomorKontak: "0262-231445",
-    },
-  });
+  if (plan.procurement) {
+    await prisma.pemasok.create({
+      data: {
+        namaPemasok: "Apotek & Alkes Sehat Sentosa",
+        jenisUsaha: "Farmasi & Alat Kesehatan",
+        alamatToko: "Jl. Ahmad Yani No. 45, Garut",
+        nomorKontak: "0262-231445",
+      },
+    });
+  }
 
   // 9. Riwayat Distribusi Awal
   await prisma.distribusi.create({
@@ -330,7 +366,7 @@ async function main() {
     },
   });
 
-  console.log("[Seed] Data awal PoskoLog berhasil dibuat.");
+  console.log(`[Seed] Data awal PoskoLog (${config.id}) berhasil dibuat.`);
 }
 
 main()

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { requireFeature } from "@/lib/spl/guards";
+import { configGuard, requireFeature } from "@/lib/spl/guards";
 import { resetProductConfigCache } from "@/lib/spl/validator";
 import { filterEffectiveRoles } from "@/lib/auth";
 import { computeExpiryStatus } from "@/lib/domain-helpers";
@@ -28,6 +28,19 @@ describe("FR-CFG-02: Feature Guard & Role Filtering", () => {
 
     const res = requireFeature("procurement");
     expect(res.ok).toBe(true);
+  });
+
+  it("mengembalikan 500 INVALID_PRODUCT_CONFIG saat konfigurasi produk tidak ditemukan (FR-CFG-01)", async () => {
+    process.env.PRODUCT_CONFIG = "konfigurasi-tidak-ada";
+    resetProductConfigCache();
+
+    const res = configGuard();
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.response.status).toBe(500);
+      const body = await res.response.json();
+      expect(body.error).toBe("INVALID_PRODUCT_CONFIG");
+    }
   });
 
   it("memfilter peran CONTACT_PERSON saat fitur contactPerson nonaktif (FR-DON-03)", () => {

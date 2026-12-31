@@ -1,3 +1,4 @@
+// FR-CFG-03 — kamus bahasa Indonesia/Inggris (status implementasi: Sebagian, diterapkan pada navigasi & label umum).
 import type { Language } from "@/lib/spl/types";
 
 const dictionaries = {

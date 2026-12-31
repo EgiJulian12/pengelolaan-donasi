@@ -1,3 +1,4 @@
+// FR-REF-01 & FR-REF-03 — pendataan pengungsi dan prioritas kelompok rentan.
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { KelompokRentan, Prisma } from "@prisma/client";

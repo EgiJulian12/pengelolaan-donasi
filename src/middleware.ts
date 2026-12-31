@@ -1,3 +1,4 @@
+// NFR-04 & FR-USR-02 — proteksi server-side rute /dashboard berdasarkan sesi JWT.
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 

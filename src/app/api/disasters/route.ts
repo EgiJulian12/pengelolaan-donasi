@@ -1,8 +1,10 @@
+// FR-POS-01 — pengelolaan data Bencana & Wilayah terdampak.
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { configGuard } from "@/lib/spl/guards";
 import { requireAuth } from "@/lib/auth";
+import { resolvePoskoScope } from "@/lib/spl/scope";
 import { handleZodError, jsonError } from "@/lib/api-response";
 
 const WilayahInputSchema = z.object({
@@ -66,6 +68,11 @@ export async function GET() {
   const auth = await requireAuth();
   if (!auth.ok) return auth.response;
 
+  // FR-POS-02: pada mode Posko Tunggal, daftar posko di dalam bencana hanya
+  // memperlihatkan posko utama (bukan posko lain yang kebetulan ada di database).
+  const scope = await resolvePoskoScope();
+  if (!scope.ok) return scope.response;
+
   const disasters = await prisma.bencana.findMany({
     orderBy: { tanggalMulai: "desc" },
     include: {
@@ -73,6 +80,7 @@ export async function GET() {
         include: { wilayah: true },
       },
       posko: {
+        where: scope.poskoId ? { id: scope.poskoId } : undefined,
         select: { id: true, namaPosko: true, statusOperasional: true },
       },
     },

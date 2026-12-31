@@ -1,3 +1,4 @@
+// FR-REP-02 — ekspor laporan CSV (distribusi, donasi, stok, kebutuhan) dengan rentang tanggal.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/spl/guards";

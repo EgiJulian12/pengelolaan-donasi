@@ -25,7 +25,5 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# understand-anything skill
-/.ua
-# local backup/migrasi database & skrip pemeriksaan sementara
-/.backup
+
+docs/referensi/
