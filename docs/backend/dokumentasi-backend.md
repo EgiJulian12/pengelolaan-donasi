@@ -3,9 +3,9 @@
 Dokumen ini merangkum arsitektur dan implementasi backend **PoskoLog** yang telah dikerjakan berdasarkan kebutuhan pada [SRS.md](../../docs/SRS.md), [api.md](../../docs/api.md), dan [arsitektur.md](../../docs/arsitektur.md), serta mencatat penggunaan AI (model, *tools*, dan *workflow/skill*) selama proses pengembangan.
 
 Dokumen terkait di folder ini:
-- [audit_backend_srs.md](../../docs/backend/audit_backend_srs.md) — Hasil audit awal (*read-only*) dan matriks *crosscheck* SRS vs codebase.
-- [implementation_plan.md](../../docs/backend/implementation_plan.md) — Rencana implementasi bertahap (6 fase) yang disetujui sebelum eksekusi kode.
-- [penggunaan-ai-backend.md](../../docs/backend/penggunaan-ai-backend.md) — Dokumentasi khusus model, *tools*, *workflow*, dan lampiran percakapan AI selama pengembangan backend.
+- [penggunaan-ai-backend.md](penggunaan-ai-backend.md) — Dokumentasi penggunaan AI (model, *tools*, *workflow*, dan lampiran percakapan, termasuk ringkasan audit awal serta rencana implementasi 6 fase).
+- [`docs/keterlacakan.md`](../keterlacakan.md) — Pemetaan ID kebutuhan ke berkas implementasi dan pengujian.
+- [`docs/qa-checklist.md`](../qa-checklist.md) — Daftar periksa pengujian manual (QA).
 
 ---
 
@@ -15,7 +15,7 @@ Dokumen terkait di folder ini:
 - **[schema.prisma](../../prisma/schema.prisma)**: Memodelkan **18 kelas domain** (`Bencana`, `Wilayah`, `Posko`, `Pengungsi`, `Petugas`, `Panitia`, `ContactPerson`, `Relawan`, `Donatur`, `Donasi`, `DonasiBarang`, `DonasiUang`, `BarangLogistik`, `Stok`, `KebutuhanBantuan`, `Pemasok`, `Pengadaan`, `Distribusi`, beserta tabel penghubung `BencanaWilayah`) dan **9 enumerasi** (`RolePetugas`, `StatusPosko`, `KelompokRentan`, `JenisDonatur`, `JenisDonasi`, `KondisiBarang`, `TingkatPrioritas`, `StatusPemenuhan`, `StatusPengiriman`).
   - Menjamin keunikan stok per posko dan barang lewat `@@unique([poskoId, barangLogistikId])` pada model `Stok`.
   - Menyimpan nominal Rupiah (`DonasiUang.nominalUang`, `Pengadaan.totalBiaya`) dalam tipe `Int` (`NFR-06`).
-- **[seed.ts](../../prisma/seed.ts)**: Mengisi data awal bencana, wilayah, 2 posko, katalog barang, stok, pengungsi, donasi awal, kebutuhan bantuan, pemasok, riwayat distribusi, serta tiga akun demo per peran (`panitia@poskolog.id`, `cp@poskolog.id`, `relawan@poskolog.id`) dengan kata sandi `password123`.
+- **[seed.ts](../../prisma/seed.ts)**: Mengisi data awal sesuai `PRODUCT_CONFIG` melalui rencana `buildSeedPlan()` ([seed-plan.ts](../../prisma/seed-plan.ts)). Untuk varian lengkap (`posko-terpadu`): bencana, wilayah, 2 posko, katalog barang, stok, pengungsi, donasi awal (barang + uang), kebutuhan bantuan, pemasok, riwayat distribusi, serta tiga akun demo per peran (`panitia@poskolog.id`, `cp@poskolog.id`, `relawan@poskolog.id`) dengan kata sandi `password123`. Untuk varian ringkas (`posko-ringkas`): hanya 1 posko, 2 akun (`panitia`, `relawan`), tanpa donasi uang, kebutuhan bantuan, pemasok, maupun tanggal kedaluwarsa.
 
 ### 1.2 Mekanisme Software Product Line (SPL) (`src/lib/spl/` & `src/instrumentation.ts`)
 - **[types.ts](../../src/lib/spl/types.ts)**: Definisi tipe `ProductConfig`, `ProductFeatures`, `BooleanFeatureKey`, `ShelterScale`, dan `Language`.
@@ -54,6 +54,13 @@ Daftar **17 grup endpoint REST API** yang telah diimplementasikan:
 | **Portal Publik** | `/api/public/overview` | `GET` | `FR-PUB-01`, `NFR-05` |
 | | `/api/public/donate` | `POST` | `FR-PUB-01` |
 
+- **Guard fitur per varian (pembaruan 31 Desember 2026):**
+  - `GET /api/donations` menyaring donasi `UANG` saat `cashDonation=false`; `PATCH /api/donations` menolak verifikasi donasi `UANG` dengan `404 FEATURE_DISABLED`.
+  - `GET /api/disasters` memakai `resolvePoskoScope()` sehingga relasi `posko` hanya memuat posko utama pada mode `SINGLE`.
+  - `GET /api/users` menyaring peran `CONTACT_PERSON` dan menyembunyikan akun yang hanya memegang peran tersebut saat `contactPerson=false`.
+  - Beranda (`src/app/page.tsx`) tidak lagi memakai `DISASTER_NODES`/`FALLBACK_NEEDS` statis; data hanya dari `GET /api/public/overview`.
+  - Seed membaca `PRODUCT_CONFIG` (`prisma/seed-plan.ts`) agar data awal konsisten dengan varian.
+
 ### 1.5 Perbaikan Kontrak Integrasi UI
 - **Validasi `POST /api/disasters` ([route.ts](../../src/app/api/disasters/route.ts))**: Halaman `/dashboard/shelters` mengirim data wilayah dalam objek bersarang `wilayah: { namaWilayah, kecamatan, kabupatenKota, provinsi, kondisiAksesJalan }`. Skema Zod pada `POST /api/disasters` telah diperbarui untuk menerima format bersarang maupun format *flat*, sehingga error `400 Bad Request` pada form Bencana & Wilayah terselesaikan.
 
@@ -63,8 +70,10 @@ Daftar **17 grup endpoint REST API** yang telah diimplementasikan:
 - **[scope.test.ts](../../src/lib/spl/__tests__/scope.test.ts)** (2 pengujian): Pembatasan cakupan posko tunggal (`FR-POS-02`, `409 SHELTER_SCOPE_VIOLATION`) dan akses multi-posko (`FR-POS-03`).
 - **[i18n.test.ts](../../src/lib/__tests__/i18n.test.ts)** (1 pengujian): Ketersediaan kamus bahasa Indonesia/Inggris (`FR-CFG-03`).
 - **[domain-helpers.test.ts](../../src/lib/__tests__/domain-helpers.test.ts)** (2 pengujian): Perhitungan saldo donasi uang hanya dari donasi berstatus `TERVERIFIKASI` dan pengurangan total pengadaan (`FR-DON-02`, `FR-PRO-01`, `NFR-06`).
+- **[seed-plan.test.ts](../../src/lib/spl/__tests__/seed-plan.test.ts)** (3 pengujian): Rencana seed sadar-produk untuk `posko-ringkas`, `posko-terpadu`, dan `posko-ngo`.
+- **[spl-guards.test.ts](../../src/app/api/__tests__/spl-guards.test.ts)** (5 pengujian): Guard donasi uang pada `GET`/`PATCH /api/donations` untuk `posko-ringkas`, izin verifikasi pada `posko-terpadu`, cakupan posko tunggal pada `GET /api/disasters`, dan filter peran `CONTACT_PERSON` pada `GET /api/users`.
 - **Hasil Verifikasi**:
-  - `npm run build` (`prisma generate && next build`): **Lulus (exit code `0`)** pada verifikasi pengembangan backend.
-  - `npm test` (`vitest run`): **Lulus (5 berkas test, 17 pengujian lulus)**.
-  - `npx tsc --noEmit` (pasca-perbaikan `/api/disasters`): **Lulus (exit code `0`)** pada verifikasi pengembangan backend.
-- **Catatan status:** pengujian alur API end-to-end dan verifikasi kinerja/deployment masih menunggu lingkungan *live*; lihat [`docs/keterlacakan.md`](../keterlacakan.md).
+  - `npm run build` (`prisma generate && next build`): **Lulus (exit code `0`)** pada verifikasi pengembangan backend dan verifikasi 31 Desember 2026.
+  - `npm test` (`vitest run`): **Lulus (7 berkas test, 25 pengujian lulus)**.
+  - `npx tsc --noEmit`: **Lulus (exit code `0`)**.
+- **Catatan status:** pengujian alur API end-to-end otomatis terhadap lingkungan *live* dan pengukuran kinerja formal belum dilakukan; verifikasi manual dua produk live (31 Desember 2026) tercatat pada [`docs/keterlacakan.md`](../keterlacakan.md) dan [`docs/qa-checklist.md`](../qa-checklist.md).

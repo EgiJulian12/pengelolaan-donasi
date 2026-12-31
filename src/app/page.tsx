@@ -70,173 +70,21 @@ interface ContactPersonCard {
   posko: { id: string; namaPosko: string } | null;
 }
 
-const DISASTER_NODES: DisasterNode[] = [
-  {
-    id: "garut-selatan",
-    namaKejadian: "Banjir Bandang & Longsor Garut Selatan",
-    jenisBencana: "Banjir & Longsor",
-    tingkatKeparahan: "KRITIS",
-    image: "/images/disaster-flood.jpg",
-    koordinat: "07°39'S 107°41'E",
-    mapX: 60,
-    mapY: 64,
-    regionLabel: "GARUT SELATAN",
-    wilayah: [
-      {
-        wilayah: {
-          namaWilayah: "Kec. Pameungpeuk & Cikajang",
-          kabupatenKota: "Kab. Garut, Jawa Barat",
-          kondisiAksesJalan: "Terbuka sebagian untuk truk logistik & perahu karet",
-        },
-      },
-    ],
-    posko: [
-      {
-        id: "posko-1",
-        namaPosko: "Posko Utama Pendopo Garut",
-        alamatLokasi: "Jl. Kiansantang No. 2, Garut",
-        kapasitasTampung: 350,
-        statusOperasional: "AKTIF",
-        _count: { pengungsi: 218 },
-      },
-      {
-        id: "posko-2",
-        namaPosko: "Posko Lapangan Pameungpeuk",
-        alamatLokasi: "GOR Kec. Pameungpeuk, Garut",
-        kapasitasTampung: 180,
-        statusOperasional: "AKTIF",
-        _count: { pengungsi: 134 },
-      },
-    ],
-  },
-  {
-    id: "bandung-selatan",
-    namaKejadian: "Luapan Sungai Citarum — Bandung Selatan",
-    jenisBencana: "Banjir",
-    tingkatKeparahan: "TINGGI",
-    image: "/images/hero-relief.jpg",
-    koordinat: "06°59'S 107°37'E",
-    mapX: 46,
-    mapY: 42,
-    regionLabel: "KAB. BANDUNG",
-    wilayah: [
-      {
-        wilayah: {
-          namaWilayah: "Kec. Dayeuhkolot & Baleendah",
-          kabupatenKota: "Kab. Bandung, Jawa Barat",
-          kondisiAksesJalan: "Jalur utama terbuka penuh untuk kendaraan roda 4",
-        },
-      },
-    ],
-    posko: [
-      {
-        id: "posko-3",
-        namaPosko: "Posko Terpadu Baleendah",
-        alamatLokasi: "Gedung Serbaguna Baleendah",
-        kapasitasTampung: 240,
-        statusOperasional: "AKTIF",
-        _count: { pengungsi: 145 },
-      },
-    ],
-  },
-  {
-    id: "cianjur-utara",
-    namaKejadian: "Gempa Dangkal & Pergeseran Tanah Cianjur",
-    jenisBencana: "Gempa Bumi",
-    tingkatKeparahan: "TINGGI",
-    image: "/images/hero-relief.jpg",
-    koordinat: "06°49'S 107°08'E",
-    mapX: 29,
-    mapY: 37,
-    regionLabel: "CIANJUR",
-    wilayah: [
-      {
-        wilayah: {
-          namaWilayah: "Kec. Cugenang & Pacet",
-          kabupatenKota: "Kab. Cianjur, Jawa Barat",
-          kondisiAksesJalan: "Akses darurat dibuka 1 lajur (kendaraan kecil/pickup)",
-        },
-      },
-    ],
-    posko: [
-      {
-        id: "posko-4",
-        namaPosko: "Posko Darurat Cugenang",
-        alamatLokasi: "Lapangan Desa Gasol, Cianjur",
-        kapasitasTampung: 200,
-        statusOperasional: "AKTIF",
-        _count: { pengungsi: 162 },
-      },
-    ],
-  },
-  {
-    id: "tasik-selatan",
-    namaKejadian: "Tanah Longsor Tasikmalaya Selatan",
-    jenisBencana: "Tanah Longsor",
-    tingkatKeparahan: "SEDANG",
-    image: "/images/disaster-flood.jpg",
-    koordinat: "07°35'S 108°10'E",
-    mapX: 76,
-    mapY: 56,
-    regionLabel: "TASIKMALAYA",
-    wilayah: [
-      {
-        wilayah: {
-          namaWilayah: "Kec. Cipatujah & Karangnunggal",
-          kabupatenKota: "Kab. Tasikmalaya, Jawa Barat",
-          kondisiAksesJalan: "Pembersihan material longsor selesai 80%",
-        },
-      },
-    ],
-    posko: [
-      {
-        id: "posko-5",
-        namaPosko: "Posko Siaga Karangnunggal",
-        alamatLokasi: "Balai Desa Karangnunggal",
-        kapasitasTampung: 120,
-        statusOperasional: "AKTIF",
-        _count: { pengungsi: 64 },
-      },
-    ],
-  },
-];
-
-const FALLBACK_NEEDS: NeedCard[] = [
-  {
-    id: "n1",
-    jumlahDibutuhkan: 40,
-    tingkatPrioritas: "KRITIS",
-    barangLogistik: { id: "i1", namaBarang: "Paket Obat P3K & Demam", satuanDasar: "Paket" },
-    posko: { id: "posko-1", namaPosko: "Posko Utama Pendopo Garut" },
-  },
-  {
-    id: "n2",
-    jumlahDibutuhkan: 50,
-    tingkatPrioritas: "TINGGI",
-    barangLogistik: { id: "i2", namaBarang: "Susu Formula Balita", satuanDasar: "Kotak" },
-    posko: { id: "posko-1", namaPosko: "Posko Utama Pendopo Garut" },
-  },
-  {
-    id: "n3",
-    jumlahDibutuhkan: 80,
-    tingkatPrioritas: "TINGGI",
-    barangLogistik: { id: "i3", namaBarang: "Selimut & Matras Darurat", satuanDasar: "Lembar" },
-    posko: { id: "posko-2", namaPosko: "Posko Lapangan Pameungpeuk" },
-  },
-];
-
 export default function HomePage() {
   const [config, setConfig] = useState<ProductConfig | null>(null);
-  const [nodes, setNodes] = useState<DisasterNode[]>(DISASTER_NODES);
-  const [selectedId, setSelectedId] = useState<string>(DISASTER_NODES[0].id);
+  // Data beranda selalu berasal dari database (GET /api/public/overview).
+  // Tidak ada lagi data bencana/posko mock yang ditampilkan saat portal publik nonaktif.
+  const [nodes, setNodes] = useState<DisasterNode[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [overviewLoaded, setOverviewLoaded] = useState(false);
   const [is3D, setIs3D] = useState(true);
-  const [needs, setNeeds] = useState<NeedCard[]>(FALLBACK_NEEDS);
+  const [needs, setNeeds] = useState<NeedCard[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [contactPersons, setContactPersons] = useState<ContactPersonCard[]>([]);
   const [stats, setStats] = useState({
-    totalBarangDiterima: 185,
-    totalDonasiUang: 15000000,
-    totalUnitDisalurkan: 112,
+    totalBarangDiterima: 0,
+    totalDonasiUang: 0,
+    totalUnitDisalurkan: 0,
   });
 
   // Donate Modal
@@ -296,7 +144,8 @@ export default function HomePage() {
         else setContactPersons([]);
         if (data.transparency) setStats(data.transparency);
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => setOverviewLoaded(true));
   }, []);
 
   const activeNode = nodes.find((n) => n.id === selectedId) ?? nodes[0];
@@ -432,15 +281,32 @@ export default function HomePage() {
             </div>
 
             {/* Live Holographic Map Viewport */}
-            <JavaRadarMap
-              nodes={nodes}
-              selectedId={activeNode.id}
-              onSelect={setSelectedId}
-              is3D={is3D}
-            />
+            {activeNode ? (
+              <JavaRadarMap
+                nodes={nodes}
+                selectedId={activeNode.id}
+                onSelect={setSelectedId}
+                is3D={is3D}
+              />
+            ) : (
+              <div className="flex h-[420px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 p-6 text-center">
+                <MapPin className="h-8 w-8 text-slate-600" />
+                <p className="text-sm font-semibold text-slate-300">
+                  {overviewLoaded
+                    ? "Belum ada data bencana yang tercatat."
+                    : "Memuat data bencana..."}
+                </p>
+                <p className="max-w-sm text-xs text-slate-500">
+                  {overviewLoaded && !publicEnabled
+                    ? "Varian produk ini tidak mengaktifkan Portal Transparansi Publik. Data operasional dapat diakses petugas melalui halaman Portal Petugas."
+                    : "Data ditampilkan langsung dari basis data posko."}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* RIGHT: Translucent Glass Inspection Panel */}
+          {activeNode && (
           <AnimatePresence mode="wait">
             <motion.div
               key={activeNode.id}
@@ -595,6 +461,7 @@ export default function HomePage() {
               </div>
             </motion.div>
           </AnimatePresence>
+          )}
         </div>
       </main>
 

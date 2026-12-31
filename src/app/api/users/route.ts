@@ -58,24 +58,34 @@ export async function GET() {
     },
   });
 
-  const users = rows.map((u) => ({
-    id: u.id,
-    namaLengkap: u.namaLengkap,
-    email: u.email,
-    nomorTelepon: u.nomorTelepon,
-    asalKomunitasAtauInstansi: u.asalKomunitasAtauInstansi,
-    jadwalShift: u.jadwalShift,
-    roles: u.roles,
-    aktif: u.aktif,
-    posko: u.posko,
-    jabatanKepanitiaan: u.panitia?.jabatanKepanitiaan ?? null,
-    wewenangPengadaan: u.panitia?.wewenangPengadaan ?? null,
-    saluranKomunikasi: u.contactPerson?.saluranKomunikasi ?? null,
-    jamSiaga: u.contactPerson?.jamSiaga ?? null,
-    areaLayananDonatur: u.contactPerson?.areaLayananDonatur ?? null,
-    areaTugasLapangan: u.relawan?.areaTugasLapangan ?? null,
-    keahlianKhusus: u.relawan?.keahlianKhusus ?? null,
-  }));
+  // FR-DON-03: peran CONTACT_PERSON hanya ditampilkan bila fitur Narahubung aktif.
+  // Akun yang hanya memegang peran tersebut tidak ikut ditampilkan pada varian non-CP.
+  const contactPersonEnabled = guard.config.features.contactPerson;
+
+  const users = rows
+    .map((u) => ({
+      id: u.id,
+      namaLengkap: u.namaLengkap,
+      email: u.email,
+      nomorTelepon: u.nomorTelepon,
+      asalKomunitasAtauInstansi: u.asalKomunitasAtauInstansi,
+      jadwalShift: u.jadwalShift,
+      roles: contactPersonEnabled
+        ? u.roles
+        : u.roles.filter((r) => r !== "CONTACT_PERSON"),
+      aktif: u.aktif,
+      posko: u.posko,
+      jabatanKepanitiaan: u.panitia?.jabatanKepanitiaan ?? null,
+      wewenangPengadaan: u.panitia?.wewenangPengadaan ?? null,
+      saluranKomunikasi: contactPersonEnabled ? (u.contactPerson?.saluranKomunikasi ?? null) : null,
+      jamSiaga: contactPersonEnabled ? (u.contactPerson?.jamSiaga ?? null) : null,
+      areaLayananDonatur: contactPersonEnabled
+        ? (u.contactPerson?.areaLayananDonatur ?? null)
+        : null,
+      areaTugasLapangan: u.relawan?.areaTugasLapangan ?? null,
+      keahlianKhusus: u.relawan?.keahlianKhusus ?? null,
+    }))
+    .filter((u) => u.roles.length > 0);
 
   return NextResponse.json({ users });
 }

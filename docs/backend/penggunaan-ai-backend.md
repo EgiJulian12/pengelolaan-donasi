@@ -96,3 +96,17 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
   - AI memisahkan dokumentasi menjadi dua file terstruktur di `docs/backend/`:
     - [dokumentasi-backend.md](../../docs/backend/dokumentasi-backend.md) — Dokumentasi teknis backend berdasarkan SRS.
     - [penggunaan-ai-backend.md](../../docs/backend/penggunaan-ai-backend.md) — Dokumentasi khusus model AI, penjelasan detail *tools*, *workflow*, serta lampiran percakapan dari awal pembahasan pengembangan backend.
+
+---
+
+### Sesi 6 — Audit Deployment Live, Pemisahan Database, dan Perbaikan Guard per Varian (31 Desember 2026)
+- **Prompt Pengguna:**
+  > `saya ingin mendeploy project ini, kalau ga salah ini ada web dengan scope yang berbeda kan, nah bagaimana cara deploy nya untuk kedua web dan database nya`
+  > `https://poskolog-ringkas.vercel.app/` — `https://posko-terpadu.vercel.app/` — `saya ingin kamu sekalian cek lagi apakah ada yang salah, terutama kayaknya database nya ini salah`
+  > `oke kerjakan langkah 4` — `readme belum kamu update jadi terbaru, update dulu sebelum saya push` — `untuk struktur saya ingin kamu sesuaikan dengan ini terutama dalam berkas docs yang .md ...`
+- **Respons & Hasil AI:**
+  - Memeriksa kedua URL live dan menemukan bukti bahwa P1 dan P2 masih memakai **satu database Neon yang sama** (ID posko/pengguna identik, donasi P2 muncul di P1) serta `AUTH_SECRET` belum diset (token dengan secret fallback diterima `200`).
+  - Menyusun tutorial pemisahan database dan `AUTH_SECRET` per proyek Vercel, serta memperbarui `README.md` (tautan live, bagian *Deployment ke Vercel*, status `NFR-09`).
+  - Mengimplementasikan perbaikan kode: seed sadar-produk (`prisma/seed-plan.ts`, `prisma/seed.ts`), guard donasi uang pada `GET`/`PATCH /api/donations`, cakupan posko tunggal pada `GET /api/disasters`, filter peran `CONTACT_PERSON` pada `GET /api/users`, penghapusan data mock pada beranda `src/app/page.tsx`, dan 8 pengujian baru (`seed-plan.test.ts` 3 pengujian, `spl-guards.test.ts` 5 pengujian) sehingga total menjadi **25 pengujian / 7 berkas**.
+  - Menyesuaikan dokumen `docs/*.md` dengan struktur referensi Tugas 2 (SRS, arsitektur, planning, api, penggunaan-ai, keterlacakan, QA checklist) dan memulihkan `docs/SRS.md` yang sebelumnya terhapus di working tree.
+  - Verifikasi: `npx tsc --noEmit` lulus, `npm test` 25/25 lulus, `npm run build` lulus.

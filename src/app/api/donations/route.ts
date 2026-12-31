@@ -56,9 +56,17 @@ export async function GET(request: NextRequest) {
   const scope = await resolvePoskoScope(request.nextUrl.searchParams.get("poskoId"));
   if (!scope.ok) return scope.response;
 
+  // Saat fitur Donasi Uang nonaktif (mis. P1 posko-ringkas), riwayat donasi UANG
+  // tidak boleh tampil di daftar penerimaan donasi.
+  const cashEnabled = guard.config.features.cashDonation;
+  const poskoFilter = scope.poskoId ? { poskoId: scope.poskoId } : {};
+  const where = cashEnabled
+    ? poskoFilter
+    : { ...poskoFilter, jenisDonasi: "BARANG" as const };
+
   const [rows, cashBalance] = await Promise.all([
     prisma.donasi.findMany({
-      where: scope.poskoId ? { poskoId: scope.poskoId } : undefined,
+      where,
       orderBy: { tanggalTerima: "desc" },
       include: {
         donatur: true,
@@ -269,6 +277,14 @@ export async function PATCH(request: NextRequest) {
 
     if (!donasi) {
       return jsonError("NOT_FOUND", "Donasi tidak ditemukan.", 404);
+    }
+
+    // Donasi UANG hanya boleh diverifikasi bila fitur Donasi Uang aktif pada varian produk.
+    // Tanpa guard ini, varian P1 (cashDonation=false) tetap dapat mengubah status donasi uang
+    // menjadi TERVERIFIKASI sehingga memengaruhi saldo dana.
+    if (donasi.jenisDonasi === "UANG") {
+      const cashGuard = requireFeature("cashDonation");
+      if (!cashGuard.ok) return cashGuard.response;
     }
 
     const scope = await validatePoskoScope(donasi.poskoId);
