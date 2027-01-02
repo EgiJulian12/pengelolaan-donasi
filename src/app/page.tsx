@@ -283,7 +283,7 @@ export default function HomePage() {
             {/* Live Holographic Map Viewport */}
             {activeNode ? (
               <JavaRadarMap
-                nodes={nodes}
+                nodes={config?.features.shelterScale === "SINGLE" ? nodes.slice(0, 1) : nodes}
                 selectedId={activeNode.id}
                 onSelect={setSelectedId}
                 is3D={is3D}
