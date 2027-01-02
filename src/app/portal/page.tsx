@@ -11,7 +11,6 @@ import {
   Clock,
   Globe,
   HeartHandshake,
-  Layers,
   MapPin,
   PackageCheck,
   PhoneCall,
@@ -25,6 +24,8 @@ import {
 } from "lucide-react";
 import { FadeIn } from "@/components/ui/motion-primitives";
 import { PublicDonateFlow } from "@/components/public-donate-flow";
+import { HoloLoading, HoloSpinner } from "@/components/ui/holo-loader";
+import { PoskoLogLogo, PoskoLogWordmark } from "@/components/ui/poskolog-logo";
 
 interface PoskoPublic {
   id: string;
@@ -92,6 +93,7 @@ interface TrackedDonation {
     namaPengirim: string | null;
     nomorReferensi: string | null;
     tanggalTransfer: string | null;
+    buktiTransfer: string | null;
   } | null;
   rekening: {
     namaBank: string | null;
@@ -151,6 +153,7 @@ const fmtDate = (iso: string | null) =>
 export default function PublicPortalPage() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [disabled, setDisabled] = useState(false);
+  const [loadingOverview, setLoadingOverview] = useState(true);
 
   const [receiptQuery, setReceiptQuery] = useState("");
   const [tracking, setTracking] = useState<TrackedDonation | null>(null);
@@ -169,7 +172,8 @@ export default function PublicPortalPage() {
           setData(d);
         }
       })
-      .catch(() => setDisabled(true));
+      .catch(() => setDisabled(true))
+      .finally(() => setLoadingOverview(false));
   }, []);
 
   const handleTrack = async (e: React.FormEvent) => {
@@ -221,12 +225,12 @@ export default function PublicPortalPage() {
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060B16]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(56,189,248,0.25)]">
-              <Layers className="h-5 w-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-[#071324] shadow-[0_0_18px_rgba(34,211,238,0.22)]">
+              <PoskoLogLogo className="h-7 w-7" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-extrabold tracking-tight text-white">PoskoLog</span>
+                <PoskoLogWordmark className="text-base" />
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
                   <Globe className="h-3 w-3" />
                   PORTAL TRANSPARANSI PUBLIK
@@ -258,6 +262,14 @@ export default function PublicPortalPage() {
       </header>
 
       <main className="relative z-10 mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+        {loadingOverview ? (
+          <HoloLoading
+            variant="dashboard"
+            label="MEMUAT PORTAL TRANSPARANSI"
+            sublabel="Mengambil data posko, kebutuhan mendesak, dan transparansi donasi"
+          />
+        ) : (
+          <>
         {/* Statistik Transparansi */}
         <FadeIn className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-cyan-500/20 bg-slate-900/60 px-4 py-3 backdrop-blur-md">
@@ -487,8 +499,9 @@ export default function PublicPortalPage() {
                   <button
                     type="submit"
                     disabled={trackingLoading}
-                    className="shrink-0 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-60"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-60"
                   >
+                    {trackingLoading && <HoloSpinner size={14} />}
                     {trackingLoading ? "Mencari..." : "Lacak"}
                   </button>
                 </form>
@@ -622,6 +635,24 @@ export default function PublicPortalPage() {
                                 : ""}
                             </p>
                           )}
+                          {tracking.uang.buktiTransfer && (
+                            <a
+                              href={tracking.uang.buktiTransfer}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-1.5 flex w-fit items-center gap-2 rounded-xl border border-cyan-500/30 bg-slate-950/70 p-1.5 pr-3 transition hover:border-cyan-400"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={tracking.uang.buktiTransfer}
+                                alt="Bukti transfer"
+                                className="h-12 w-16 rounded-lg border border-slate-700 object-cover"
+                              />
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                                Lihat Bukti Transfer
+                              </span>
+                            </a>
+                          )}
                         </>
                       )}
                       {tracking.diverifikasiPada && (
@@ -671,6 +702,8 @@ export default function PublicPortalPage() {
             )}
           </div>
         </div>
+          </>
+        )}
       </main>
 
       <footer className="relative z-10 mt-6 border-t border-slate-800/80 py-6 text-center font-mono text-[11px] text-slate-500">

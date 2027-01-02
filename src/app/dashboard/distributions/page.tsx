@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Truck } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 import { SignaturePad } from "@/components/ui/signature-pad";
 
 interface Distribution {
@@ -43,6 +44,7 @@ export default function DistributionsPage() {
   const [refugees, setRefugees] = useState<RefugeeOption[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const signatureEnabled = Boolean(config?.features.digitalSignature);
   const vulnerableEnabled = Boolean(config?.features.vulnerablePriority);
@@ -56,26 +58,32 @@ export default function DistributionsPage() {
   });
 
   const load = async () => {
-    const [dRes, iRes, rRes] = await Promise.all([
-      fetch("/api/distributions"),
-      fetch("/api/items"),
-      fetch("/api/refugees"),
-    ]);
-    if (dRes.ok) setDistributions((await dRes.json()).distributions ?? []);
-    if (iRes.ok) {
-      const s = (await iRes.json()).stocks ?? [];
-      setStocks(s);
-      if (s[0]?.id) setForm((p) => (p.stokId ? p : { ...p, stokId: s[0].id }));
-    }
-    if (rRes.ok) {
-      const r = (await rRes.json()).refugees ?? [];
-      setRefugees(r);
-      if (r[0]?.id) setForm((p) => (p.pengungsiId ? p : { ...p, pengungsiId: r[0].id }));
+    begin();
+    try {
+      const [dRes, iRes, rRes] = await Promise.all([
+        fetch("/api/distributions"),
+        fetch("/api/items"),
+        fetch("/api/refugees"),
+      ]);
+      if (dRes.ok) setDistributions((await dRes.json()).distributions ?? []);
+      if (iRes.ok) {
+        const s = (await iRes.json()).stocks ?? [];
+        setStocks(s);
+        if (s[0]?.id) setForm((p) => (p.stokId ? p : { ...p, stokId: s[0].id }));
+      }
+      if (rRes.ok) {
+        const r = (await rRes.json()).refugees ?? [];
+        setRefugees(r);
+        if (r[0]?.id) setForm((p) => (p.pengungsiId ? p : { ...p, pengungsiId: r[0].id }));
+      }
+    } finally {
+      end();
     }
   };
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedStock = stocks.find((s) => s.id === form.stokId);
@@ -136,8 +144,8 @@ export default function DistributionsPage() {
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Distribusi Bantuan</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Distribusi Bantuan</h1>
+          <p className="text-sm text-slate-400">
             Penyaluran stok posko ke pengungsi (FR-DST-01
             {signatureEnabled ? " + Tanda Tangan Digital FR-DST-02" : ""})
           </p>
@@ -152,6 +160,17 @@ export default function DistributionsPage() {
         </button>
       </FadeIn>
 
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN DISTRIBUSI" />
+
+      {loading ? (
+        <HoloLoading
+          variant="list"
+          count={5}
+          label="MEMUAT DATA DISTRIBUSI"
+          sublabel="Mengambil riwayat penyaluran bantuan ke pengungsi"
+        />
+      ) : (
+        <>
       {showForm && (
         <FadeIn>
           <GlassCard hover={false}>
@@ -160,7 +179,7 @@ export default function DistributionsPage() {
                 <select
                   value={form.stokId}
                   onChange={(e) => handleStockChange(e.target.value)}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 >
                   {stocks.length === 0 && <option value="">Belum ada stok</option>}
                   {stocks.map((s) => (
@@ -172,7 +191,7 @@ export default function DistributionsPage() {
                 <select
                   value={form.pengungsiId}
                   onChange={(e) => setForm({ ...form, pengungsiId: e.target.value })}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 >
                   {eligibleRefugees.length === 0 && (
                     <option value="">Tidak ada pengungsi di posko ini</option>
@@ -192,13 +211,13 @@ export default function DistributionsPage() {
                   max={selectedStock?.jumlahTersedia}
                   value={form.jumlahDisalurkan}
                   onChange={(e) => setForm({ ...form, jumlahDisalurkan: Number(e.target.value) })}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 />
                 <input
                   placeholder="Keterangan penyaluran"
                   value={form.keteranganPenyaluran}
                   onChange={(e) => setForm({ ...form, keteranganPenyaluran: e.target.value })}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 />
               </div>
 
@@ -210,7 +229,7 @@ export default function DistributionsPage() {
                 />
               )}
 
-              {error && <p className="text-xs text-rose-600">{error}</p>}
+              {error && <p className="text-xs text-rose-400">{error}</p>}
               <button
                 type="submit"
                 className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
@@ -226,15 +245,15 @@ export default function DistributionsPage() {
         {distributions.map((d) => (
           <GlassCard key={d.id} className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-violet-50 p-2.5 text-violet-600">
+              <div className="rounded-xl bg-violet-500/10 p-2.5 text-violet-400">
                 <Truck className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-slate-100">
                   {d.stok.barangLogistik.namaBarang} ({d.jumlahDisalurkan}{" "}
                   {d.stok.barangLogistik.satuanDasar}) → {d.pengungsi.namaLengkap}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-400">
                   {d.stok.posko.namaPosko} • Penyalur: {d.petugas.namaLengkap}
                 </p>
               </div>
@@ -245,7 +264,7 @@ export default function DistributionsPage() {
                 <img
                   src={d.tandaTanganAtauParafPenerima}
                   alt="Paraf Penerima"
-                  className="h-9 w-20 rounded border border-slate-200 bg-white object-contain"
+                  className="h-9 w-20 rounded border border-slate-700/70 bg-slate-950/70 object-contain"
                 />
               )}
               <StatusBadge
@@ -259,6 +278,8 @@ export default function DistributionsPage() {
           <p className="text-sm text-slate-400">Belum ada riwayat distribusi.</p>
         )}
       </FadeIn>
+        </>
+      )}
     </div>
   );
 }

@@ -110,3 +110,16 @@ Berikut adalah rangkaian percakapan lengkap (prompt pengguna dan ringkasan hasil
   - Mengimplementasikan perbaikan kode: seed sadar-produk (`prisma/seed-plan.ts`, `prisma/seed.ts`), guard donasi uang pada `GET`/`PATCH /api/donations`, cakupan posko tunggal pada `GET /api/disasters`, filter peran `CONTACT_PERSON` pada `GET /api/users`, penghapusan data mock pada beranda `src/app/page.tsx`, dan 8 pengujian baru (`seed-plan.test.ts` 3 pengujian, `spl-guards.test.ts` 5 pengujian) sehingga total menjadi **25 pengujian / 7 berkas**.
   - Menyesuaikan dokumen `docs/*.md` dengan struktur referensi Tugas 2 (SRS, arsitektur, planning, api, penggunaan-ai, keterlacakan, QA checklist) dan memulihkan `docs/SRS.md` yang sebelumnya terhapus di working tree.
   - Verifikasi: `npx tsc --noEmit` lulus, `npm test` 25/25 lulus, `npm run build` lulus.
+
+---
+
+### Sesi 7 — Revisi Dosen: Donasi Satu Popup & Bukti Transfer (2 Januari 2027)
+- **Prompt Pengguna:**
+  > `ada revisi dari dosen saya ... 3. Disaat Donasi , tambahkan untuk upload foto bukti transfer, dan bagaimana caranya supaya hanya ada satu pop up saja, jangan ada beberapa next page jika ingin mengirim, menurut dosen saya itu ribet, buat dalam satu halaman / pop up saja semua`
+  > `sekalian update penggunaan AI.md histori terbaru atau yang belum masuk masukan beberapa`
+- **Respons & Hasil AI:**
+  - Menambah kolom `buktiTransfer` pada model `DonasiUang` di `prisma/schema.prisma` dan meregenerasi Prisma Client (penerapan ke database dilakukan dengan `npm run db:push` setelah PostgreSQL aktif).
+  - Memperluas `POST /api/public/donate` agar menerima seluruh data pengajuan sekaligus (kurir/resi/tanggal kirim untuk barang; bank pengirim, nama pengirim, referensi, tanggal transfer, dan foto bukti transfer untuk uang) serta langsung menyimpan status `MENUNGGU_PETUGAS`. Validasi data URL gambar dipusatkan di `src/lib/image-data.ts`; `GET` pelacakan publik dan `PATCH` konfirmasi juga mendukung `buktiTransfer`.
+  - Memperluas `POST /api/donations` agar pencatatan donasi uang oleh petugas menerima `buktiTransfer` opsional.
+  - Memperbarui log penggunaan AI utama (`docs/penggunaan-ai.md`) dengan Sesi 7 dan memperbarui dokumentasi backend ini.
+  - Verifikasi: `npx tsc --noEmit` lulus, `npm test` 25/25 lulus, `npm run build` lulus.

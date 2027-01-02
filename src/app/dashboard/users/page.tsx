@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Download, ShieldCheck, UserPlus, Power } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 
 interface PetugasItem {
   id: string;
@@ -30,6 +31,7 @@ export default function UsersPage() {
   const [error, setError] = useState("");
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const csvEnabled = Boolean(config?.features.csvExport);
   const contactPersonEnabled = Boolean(config?.features.contactPerson);
@@ -54,10 +56,15 @@ export default function UsersPage() {
   );
 
   const load = async () => {
-    const res = await fetch("/api/users");
-    if (res.ok) {
-      const d = await res.json();
-      setUsers(d.users ?? []);
+    begin();
+    try {
+      const res = await fetch("/api/users");
+      if (res.ok) {
+        const d = await res.json();
+        setUsers(d.users ?? []);
+      }
+    } finally {
+      end();
     }
   };
 
@@ -68,7 +75,10 @@ export default function UsersPage() {
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => setShelters(d?.shelters ?? []))
         .catch(() => null);
+    } else {
+      end();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPanitia]);
 
   const toggleRole = (role: string) => {
@@ -145,8 +155,8 @@ export default function UsersPage() {
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Petugas Posko & Laporan</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Petugas Posko & Laporan</h1>
+          <p className="text-sm text-slate-400">
             Manajemen akun petugas dan peran operasional posko (FR-USR-01)
           </p>
         </div>
@@ -160,18 +170,18 @@ export default function UsersPage() {
                   value={exportFrom}
                   onChange={(e) => setExportFrom(e.target.value)}
                   aria-label="Dari tanggal"
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                  className="rounded-xl border border-slate-700/70 bg-slate-950/70 px-3 py-2 text-xs"
                 />
                 <input
                   type="date"
                   value={exportTo}
                   onChange={(e) => setExportTo(e.target.value)}
                   aria-label="Sampai tanggal"
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs"
+                  className="rounded-xl border border-slate-700/70 bg-slate-950/70 px-3 py-2 text-xs"
                 />
                 <a
                   href={`/api/reports/export.csv${exportQuery}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2 text-sm font-semibold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-500/25"
                 >
                   <Download className="h-4 w-4" />
                   Ekspor CSV
@@ -192,7 +202,18 @@ export default function UsersPage() {
         )}
       </FadeIn>
 
-      {error && !showForm && <p className="text-xs text-rose-600">{error}</p>}
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN DATA PETUGAS" />
+
+      {loading && isPanitia ? (
+        <HoloLoading
+          variant="cards"
+          count={6}
+          label="MEMUAT DATA PETUGAS"
+          sublabel="Mengambil daftar akun petugas dan peran operasional"
+        />
+      ) : (
+        <>
+      {error && !showForm && <p className="text-xs text-rose-400">{error}</p>}
 
       {showForm && isPanitia && (
         <FadeIn>
@@ -203,7 +224,7 @@ export default function UsersPage() {
                 placeholder="Nama Lengkap"
                 value={form.namaLengkap}
                 onChange={(e) => setForm({ ...form, namaLengkap: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -211,7 +232,7 @@ export default function UsersPage() {
                 placeholder="Email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -220,14 +241,14 @@ export default function UsersPage() {
                 placeholder="Kata Sandi (min. 6 karakter)"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Nomor Telepon"
                 value={form.nomorTelepon}
                 onChange={(e) => setForm({ ...form, nomorTelepon: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -236,19 +257,19 @@ export default function UsersPage() {
                 onChange={(e) =>
                   setForm({ ...form, asalKomunitasAtauInstansi: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Jadwal Shift"
                 value={form.jadwalShift}
                 onChange={(e) => setForm({ ...form, jadwalShift: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <select
                 value={form.poskoId}
                 onChange={(e) => setForm({ ...form, poskoId: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 <option value="">— Tanpa Posko Spesifik —</option>
                 {shelters.map((s) => (
@@ -259,12 +280,12 @@ export default function UsersPage() {
               </select>
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                 {availableRoles.map((r) => (
-                  <label key={r} className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <label key={r} className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
                     <input
                       type="checkbox"
                       checked={form.roles.includes(r)}
                       onChange={() => toggleRole(r)}
-                      className="h-4 w-4 rounded border-slate-300"
+                      className="h-4 w-4 rounded border-slate-600"
                     />
                     {r}
                   </label>
@@ -276,23 +297,23 @@ export default function UsersPage() {
                     placeholder="Saluran Komunikasi (mis. WhatsApp / Hotline)"
                     value={form.saluranKomunikasi}
                     onChange={(e) => setForm({ ...form, saluranKomunikasi: e.target.value })}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                   />
                   <input
                     placeholder="Jam Siaga (mis. 08:00 - 20:00 WIB)"
                     value={form.jamSiaga}
                     onChange={(e) => setForm({ ...form, jamSiaga: e.target.value })}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                   />
                   <input
                     placeholder="Area Layanan Donatur"
                     value={form.areaLayananDonatur}
                     onChange={(e) => setForm({ ...form, areaLayananDonatur: e.target.value })}
-                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                   />
                 </>
               )}
-              {error && <p className="sm:col-span-3 text-xs text-rose-600">{error}</p>}
+              {error && <p className="sm:col-span-3 text-xs text-rose-400">{error}</p>}
               <button
                 type="submit"
                 className="sm:col-span-3 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white"
@@ -306,7 +327,7 @@ export default function UsersPage() {
 
       {!isPanitia ? (
         <GlassCard hover={false}>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-300">
             Anda masuk sebagai <strong>{user?.roles.join(", ")}</strong>. Daftar akun petugas hanya
             dapat dikelola oleh peran <strong>PANITIA</strong>.
           </p>
@@ -317,12 +338,12 @@ export default function UsersPage() {
             <GlassCard key={u.id}>
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="rounded-xl bg-emerald-50 p-2 text-emerald-600">
+                  <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
                     <ShieldCheck className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">{u.namaLengkap}</h2>
-                    <p className="text-xs text-slate-500">{u.email}</p>
+                    <h2 className="text-sm font-bold text-slate-100">{u.namaLengkap}</h2>
+                    <p className="text-xs text-slate-400">{u.email}</p>
                   </div>
                 </div>
                 <StatusBadge
@@ -330,12 +351,12 @@ export default function UsersPage() {
                   tone={u.aktif ? "emerald" : "rose"}
                 />
               </div>
-              <div className="mt-3 space-y-1 text-xs text-slate-600">
+              <div className="mt-3 space-y-1 text-xs text-slate-300">
                 <p>Instansi: {u.asalKomunitasAtauInstansi}</p>
                 <p>Shift: {u.jadwalShift}</p>
                 {u.posko && <p>Posko: {u.posko.namaPosko}</p>}
                 {contactPersonEnabled && u.roles.includes("CONTACT_PERSON") && (
-                  <p className="text-sky-700">
+                  <p className="text-sky-300">
                     Narahubung: {u.saluranKomunikasi || "-"} • {u.jamSiaga || "-"}
                   </p>
                 )}
@@ -347,7 +368,7 @@ export default function UsersPage() {
                 {u.id !== user?.userId && (
                   <button
                     onClick={() => toggleActive(u)}
-                    className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                    className="mt-2 inline-flex items-center gap-1 rounded-lg border border-slate-700/70 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-800/60"
                   >
                     <Power className="h-3 w-3" />
                     {u.aktif ? "Nonaktifkan" : "Aktifkan"}
@@ -360,6 +381,8 @@ export default function UsersPage() {
             <p className="text-sm text-slate-400">Belum ada data petugas.</p>
           )}
         </FadeIn>
+      )}
+        </>
       )}
     </div>
   );

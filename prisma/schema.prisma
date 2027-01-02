@@ -278,6 +278,8 @@ model DonasiUang {
   namaPengirim   String?
   nomorReferensi String?
   tanggalTransfer DateTime?
+  // Foto bukti transfer (data URL base64, sudah dikompres di sisi klien)
+  buktiTransfer  String?
 
   donasi Donasi @relation(fields: [donasiId], references: [id], onDelete: Cascade)
 }

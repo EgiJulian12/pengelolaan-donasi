@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 
 interface NeedItem {
   id: string;
@@ -23,6 +24,7 @@ export default function NeedsPage() {
   const [items, setItems] = useState<{ id: string; namaBarang: string }[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const [form, setForm] = useState({
     poskoId: "",
@@ -36,21 +38,26 @@ export default function NeedsPage() {
   );
 
   const load = async () => {
-    const [nRes, sRes, iRes] = await Promise.all([
-      fetch("/api/needs"),
-      fetch("/api/shelters"),
-      fetch("/api/items"),
-    ]);
-    if (nRes.ok) setNeeds((await nRes.json()).needs ?? []);
-    if (sRes.ok) {
-      const s = (await sRes.json()).shelters ?? [];
-      setShelters(s);
-      if (s[0]?.id) setForm((p) => (p.poskoId ? p : { ...p, poskoId: s[0].id }));
-    }
-    if (iRes.ok) {
-      const c = (await iRes.json()).catalog ?? [];
-      setItems(c);
-      if (c[0]?.id) setForm((p) => (p.barangLogistikId ? p : { ...p, barangLogistikId: c[0].id }));
+    begin();
+    try {
+      const [nRes, sRes, iRes] = await Promise.all([
+        fetch("/api/needs"),
+        fetch("/api/shelters"),
+        fetch("/api/items"),
+      ]);
+      if (nRes.ok) setNeeds((await nRes.json()).needs ?? []);
+      if (sRes.ok) {
+        const s = (await sRes.json()).shelters ?? [];
+        setShelters(s);
+        if (s[0]?.id) setForm((p) => (p.poskoId ? p : { ...p, poskoId: s[0].id }));
+      }
+      if (iRes.ok) {
+        const c = (await iRes.json()).catalog ?? [];
+        setItems(c);
+        if (c[0]?.id) setForm((p) => (p.barangLogistikId ? p : { ...p, barangLogistikId: c[0].id }));
+      }
+    } finally {
+      end();
     }
   };
 
@@ -61,7 +68,7 @@ export default function NeedsPage() {
 
   if (!config?.features.needsAssessment) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-200">
         Fitur Identifikasi Kebutuhan Bantuan tidak aktif pada konfigurasi produk ini.
       </div>
     );
@@ -103,8 +110,8 @@ export default function NeedsPage() {
     <div className="space-y-6">
       <FadeIn className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Kebutuhan Bantuan Posko</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Kebutuhan Bantuan Posko</h1>
+          <p className="text-sm text-slate-400">
             Daftar kebutuhan prioritas sebagai acuan donatur dan pengadaan (FR-REF-02)
           </p>
         </div>
@@ -119,6 +126,17 @@ export default function NeedsPage() {
         )}
       </FadeIn>
 
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN KEBUTUHAN" />
+
+      {loading ? (
+        <HoloLoading
+          variant="cards"
+          count={4}
+          label="MEMUAT KEBUTUHAN BANTUAN"
+          sublabel="Mengambil daftar kebutuhan prioritas posko"
+        />
+      ) : (
+        <>
       {showForm && (
         <FadeIn>
           <GlassCard hover={false}>
@@ -126,7 +144,7 @@ export default function NeedsPage() {
               <select
                 value={form.poskoId}
                 onChange={(e) => setForm({ ...form, poskoId: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {shelters.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -137,7 +155,7 @@ export default function NeedsPage() {
               <select
                 value={form.barangLogistikId}
                 onChange={(e) => setForm({ ...form, barangLogistikId: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {items.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -150,13 +168,13 @@ export default function NeedsPage() {
                 min={1}
                 value={form.jumlahDibutuhkan}
                 onChange={(e) => setForm({ ...form, jumlahDibutuhkan: Number(e.target.value) })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <div className="flex gap-2">
                 <select
                   value={form.tingkatPrioritas}
                   onChange={(e) => setForm({ ...form, tingkatPrioritas: e.target.value })}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="flex-1 rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 >
                   <option value="KRITIS">KRITIS</option>
                   <option value="TINGGI">TINGGI</option>
@@ -170,21 +188,21 @@ export default function NeedsPage() {
                   Simpan
                 </button>
               </div>
-              {error && <p className="sm:col-span-4 text-xs text-rose-600">{error}</p>}
+              {error && <p className="sm:col-span-4 text-xs text-rose-400">{error}</p>}
             </form>
           </GlassCard>
         </FadeIn>
       )}
 
-      {error && !showForm && <p className="text-xs text-rose-600">{error}</p>}
+      {error && !showForm && <p className="text-xs text-rose-400">{error}</p>}
 
       <FadeIn delay={0.08} className="grid gap-4 md:grid-cols-2">
         {needs.map((n) => (
           <GlassCard key={n.id}>
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="font-bold text-slate-900">{n.barangLogistik.namaBarang}</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="font-bold text-slate-100">{n.barangLogistik.namaBarang}</h2>
+                <p className="text-xs text-slate-400">
                   {n.posko.namaPosko} • Dibutuhkan: {n.jumlahDibutuhkan}{" "}
                   {n.barangLogistik.satuanDasar}
                 </p>
@@ -198,14 +216,14 @@ export default function NeedsPage() {
               </div>
             </div>
             {canManage && (
-              <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                <label className="text-[11px] font-medium text-slate-500">
+              <div className="mt-3 flex items-center gap-2 border-t border-slate-800 pt-3">
+                <label className="text-[11px] font-medium text-slate-400">
                   Status pemenuhan:
                 </label>
                 <select
                   value={n.statusPemenuhan}
                   onChange={(e) => updateStatus(n.id, e.target.value)}
-                  className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                  className="flex-1 rounded-lg border border-slate-700/70 px-2.5 py-1.5 text-xs"
                 >
                   {STATUS_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -221,6 +239,8 @@ export default function NeedsPage() {
           <p className="text-sm text-slate-400">Belum ada kebutuhan bantuan yang dicatat.</p>
         )}
       </FadeIn>
+        </>
+      )}
     </div>
   );
 }

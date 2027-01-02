@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Plus, Filter, Search, Pencil } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 
 interface Refugee {
   id: string;
@@ -35,30 +36,36 @@ export default function RefugeesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const [form, setForm] = useState({ ...EMPTY_FORM });
 
   const vulnerableEnabled = Boolean(config?.features.vulnerablePriority);
 
   const load = async (q = search) => {
-    const params = new URLSearchParams();
-    if (onlyRentan) params.set("rentan", "true");
-    if (q.trim()) params.set("q", q.trim());
-    const qs = params.toString();
-    const [rRes, sRes] = await Promise.all([
-      fetch(`/api/refugees${qs ? `?${qs}` : ""}`),
-      fetch("/api/shelters"),
-    ]);
-    if (rRes.ok) {
-      const d = await rRes.json();
-      setRefugees(d.refugees ?? []);
-    }
-    if (sRes.ok) {
-      const s = await sRes.json();
-      setShelters(s.shelters ?? []);
-      if (s.shelters?.[0]?.id) {
-        setForm((prev) => (prev.poskoId ? prev : { ...prev, poskoId: s.shelters[0].id }));
+    begin();
+    try {
+      const params = new URLSearchParams();
+      if (onlyRentan) params.set("rentan", "true");
+      if (q.trim()) params.set("q", q.trim());
+      const qs = params.toString();
+      const [rRes, sRes] = await Promise.all([
+        fetch(`/api/refugees${qs ? `?${qs}` : ""}`),
+        fetch("/api/shelters"),
+      ]);
+      if (rRes.ok) {
+        const d = await rRes.json();
+        setRefugees(d.refugees ?? []);
       }
+      if (sRes.ok) {
+        const s = await sRes.json();
+        setShelters(s.shelters ?? []);
+        if (s.shelters?.[0]?.id) {
+          setForm((prev) => (prev.poskoId ? prev : { ...prev, poskoId: s.shelters[0].id }));
+        }
+      }
+    } finally {
+      end();
     }
   };
 
@@ -122,8 +129,8 @@ export default function RefugeesPage() {
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Data Pengungsi</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Data Pengungsi</h1>
+          <p className="text-sm text-slate-400">
             Pendataan warga terdampak di posko pengungsian (FR-REF-01)
           </p>
         </div>
@@ -134,8 +141,8 @@ export default function RefugeesPage() {
               onClick={() => setOnlyRentan(!onlyRentan)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                 onlyRentan
-                  ? "border-rose-300 bg-rose-50 text-rose-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "border-rose-400/50 bg-rose-500/10 text-rose-300"
+                  : "border-slate-700/70 bg-slate-950/70 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
               <Filter className="h-3.5 w-3.5" />
@@ -152,12 +159,23 @@ export default function RefugeesPage() {
         </div>
       </FadeIn>
 
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN DATA PENGUNGSI" />
+
+      {loading ? (
+        <HoloLoading
+          variant="table"
+          count={6}
+          label="MEMUAT DATA PENGUNGSI"
+          sublabel="Mengambil daftar warga terdampak dari posko"
+        />
+      ) : (
+        <>
       {showForm && (
         <FadeIn>
           <GlassCard hover={false}>
             <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-3">
               {editingId && (
-                <p className="sm:col-span-3 text-xs font-semibold text-emerald-700">
+                <p className="sm:col-span-3 text-xs font-semibold text-emerald-300">
                   Mode ubah data pengungsi
                 </p>
               )}
@@ -166,14 +184,14 @@ export default function RefugeesPage() {
                 placeholder="Nama Lengkap"
                 value={form.namaLengkap}
                 onChange={(e) => setForm({ ...form, namaLengkap: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="NIK / Nomor Identitas"
                 value={form.nomorIdentitas}
                 onChange={(e) => setForm({ ...form, nomorIdentitas: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 type="number"
@@ -183,12 +201,12 @@ export default function RefugeesPage() {
                 placeholder="Usia"
                 value={form.usia}
                 onChange={(e) => setForm({ ...form, usia: Number(e.target.value) })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <select
                 value={form.jenisKelamin}
                 onChange={(e) => setForm({ ...form, jenisKelamin: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 <option value="Laki-laki">Laki-laki</option>
                 <option value="Perempuan">Perempuan</option>
@@ -197,7 +215,7 @@ export default function RefugeesPage() {
                 <select
                   value={form.kelompokRentan}
                   onChange={(e) => setForm({ ...form, kelompokRentan: e.target.value })}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
                 >
                   <option value="TIDAK_ADA">Bukan Kelompok Rentan</option>
                   <option value="BALITA">Balita</option>
@@ -210,7 +228,7 @@ export default function RefugeesPage() {
               <select
                 value={form.poskoId}
                 onChange={(e) => setForm({ ...form, poskoId: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {shelters.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -223,7 +241,7 @@ export default function RefugeesPage() {
                 placeholder="Kondisi Kesehatan"
                 value={form.kondisiKesehatan}
                 onChange={(e) => setForm({ ...form, kondisiKesehatan: e.target.value })}
-                className="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="sm:col-span-2 rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <div className="flex gap-2 sm:col-span-3">
                 <button
@@ -238,12 +256,12 @@ export default function RefugeesPage() {
                     setShowForm(false);
                     setEditingId(null);
                   }}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-700/70 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800/60"
                 >
                   Batal
                 </button>
               </div>
-              {error && <p className="sm:col-span-3 text-xs text-rose-600">{error}</p>}
+              {error && <p className="sm:col-span-3 text-xs text-rose-400">{error}</p>}
             </form>
           </GlassCard>
         </FadeIn>
@@ -256,7 +274,7 @@ export default function RefugeesPage() {
             placeholder="Cari nama atau NIK pengungsi..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm"
+            className="w-full rounded-xl border border-slate-700/70 bg-slate-950/70 py-2 pl-9 pr-3 text-sm"
           />
         </div>
       </FadeIn>
@@ -264,7 +282,7 @@ export default function RefugeesPage() {
       <FadeIn delay={0.08}>
         <GlassCard hover={false} className="overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-600">
+            <thead className="border-b border-slate-800 bg-slate-950/60 text-xs font-semibold text-slate-300">
               <tr>
                 <th className="px-4 py-3">Nama Lengkap</th>
                 <th className="px-4 py-3">Usia / Gender</th>
@@ -274,17 +292,17 @@ export default function RefugeesPage() {
                 <th className="px-4 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-800">
               {refugees.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50/60">
-                  <td className="px-4 py-3 font-medium text-slate-900">
+                <tr key={r.id} className="hover:bg-slate-800/40">
+                  <td className="px-4 py-3 font-medium text-slate-100">
                     {r.namaLengkap}
                     <div className="font-mono text-[11px] text-slate-400">{r.nomorIdentitas}</div>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-slate-300">
                     {r.usia} th • {r.jenisKelamin}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{r.posko.namaPosko}</td>
+                  <td className="px-4 py-3 text-slate-300">{r.posko.namaPosko}</td>
                   {vulnerableEnabled && (
                     <td className="px-4 py-3">
                       <StatusBadge
@@ -293,11 +311,11 @@ export default function RefugeesPage() {
                       />
                     </td>
                   )}
-                  <td className="px-4 py-3 text-slate-600">{r.kondisiKesehatan}</td>
+                  <td className="px-4 py-3 text-slate-300">{r.kondisiKesehatan}</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => openEdit(r)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700/70 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800/60"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Ubah
@@ -316,6 +334,8 @@ export default function RefugeesPage() {
           </table>
         </GlassCard>
       </FadeIn>
+        </>
+      )}
     </div>
   );
 }

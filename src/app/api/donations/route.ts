@@ -8,6 +8,7 @@ import { resolvePoskoScope, validatePoskoScope } from "@/lib/spl/scope";
 import { syncNeedStatusForStock } from "@/lib/needs-sync";
 import { getAvailableCashBalance } from "@/lib/domain-helpers";
 import { handleZodError, jsonError } from "@/lib/api-response";
+import { isValidImageDataUrl, MAX_BUKTI_LENGTH } from "@/lib/image-data";
 
 const DonaturSchema = z.object({
   namaDonatur: z.string().min(2),
@@ -36,6 +37,11 @@ const CreateCashDonationSchema = z.object({
   caraPenyerahan: z.string().min(2),
   peruntukanDana: z.string().min(2),
   catatanPenerimaan: z.string().optional(),
+  buktiTransfer: z
+    .string()
+    .max(MAX_BUKTI_LENGTH, "Ukuran foto bukti transfer terlalu besar.")
+    .refine(isValidImageDataUrl, "Format foto bukti transfer tidak valid.")
+    .optional(),
 });
 
 const PatchDonationSchema = z.object({
@@ -140,6 +146,7 @@ export async function POST(request: NextRequest) {
                 mataUang: "IDR",
                 caraPenyerahan: parsed.data.caraPenyerahan,
                 peruntukanDana: parsed.data.peruntukanDana,
+                buktiTransfer: parsed.data.buktiTransfer ?? null,
               },
             },
           },

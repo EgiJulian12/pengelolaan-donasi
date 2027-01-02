@@ -34,7 +34,7 @@ export function SignaturePad({ onChange }: SignaturePadProps) {
     ctx.moveTo(x, y);
     ctx.lineWidth = 2.2;
     ctx.lineCap = "round";
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = "#67e8f9";
     drawingRef.current = true;
     setDrawing(true);
   };
@@ -73,13 +73,13 @@ export function SignaturePad({ onChange }: SignaturePadProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-600">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
           Paraf / Tanda Tangan Penerima (Kanvas Digital)
         </span>
         <button
           type="button"
           onClick={clear}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-400 transition hover:bg-cyan-500/10 hover:text-cyan-300"
         >
           <Eraser className="h-3.5 w-3.5" />
           Hapus
@@ -96,7 +96,9 @@ export function SignaturePad({ onChange }: SignaturePadProps) {
         onTouchStart={startDraw}
         onTouchMove={draw}
         onTouchEnd={endDraw}
-        className="w-full cursor-crosshair touch-none rounded-xl border border-dashed border-slate-300 bg-slate-50/70"
+        className={`w-full cursor-crosshair touch-none rounded-xl border border-dashed bg-[#020814] ${
+          drawing ? "border-cyan-300" : "border-cyan-500/35"
+        }`}
       />
     </div>
   );

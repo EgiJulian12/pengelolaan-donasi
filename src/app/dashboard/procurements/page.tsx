@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Plus, CheckCircle2, Wallet, Store } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 
 interface Procurement {
   id: string;
@@ -39,6 +40,7 @@ export default function ProcurementsPage() {
   const [showForm, setShowForm] = useState(false);
   const [showSupplierForm, setShowSupplierForm] = useState(false);
   const [error, setError] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const [supplierForm, setSupplierForm] = useState({
     namaPemasok: "",
@@ -73,51 +75,56 @@ export default function ProcurementsPage() {
   };
 
   const load = async () => {
-    const [pRes, sRes, iRes, nRes] = await Promise.all([
-      fetch("/api/procurements"),
-      fetch("/api/shelters"),
-      fetch("/api/items"),
-      fetch("/api/needs"),
-    ]);
-    if (pRes.ok) {
-      const d = await pRes.json();
-      setProcurements(d.procurements ?? []);
-      setSuppliers(d.suppliers ?? []);
-      setBalance(d.availableBalance ?? 0);
-      if (d.suppliers?.[0]?.id) {
-        setForm((p) => (p.pemasokId ? p : { ...p, pemasokId: d.suppliers[0].id }));
+    begin();
+    try {
+      const [pRes, sRes, iRes, nRes] = await Promise.all([
+        fetch("/api/procurements"),
+        fetch("/api/shelters"),
+        fetch("/api/items"),
+        fetch("/api/needs"),
+      ]);
+      if (pRes.ok) {
+        const d = await pRes.json();
+        setProcurements(d.procurements ?? []);
+        setSuppliers(d.suppliers ?? []);
+        setBalance(d.availableBalance ?? 0);
+        if (d.suppliers?.[0]?.id) {
+          setForm((p) => (p.pemasokId ? p : { ...p, pemasokId: d.suppliers[0].id }));
+        }
       }
-    }
-    if (sRes.ok) {
-      const s = (await sRes.json()).shelters ?? [];
-      setShelters(s);
-      if (s[0]?.id) setForm((p) => (p.poskoId ? p : { ...p, poskoId: s[0].id }));
-    }
-    if (iRes.ok) {
-      const c = (await iRes.json()).catalog ?? [];
-      setItems(c);
-      if (c[0]?.id) setForm((p) => (p.barangLogistikId ? p : { ...p, barangLogistikId: c[0].id }));
-    }
-    if (nRes.ok) {
-      const n: NeedOption[] = (await nRes.json()).needs ?? [];
-      setNeeds(n);
-      // Jika pilihan posko/barang saat ini tidak punya KebutuhanBantuan yang cocok,
-      // arahkan otomatis ke kebutuhan pertama agar form pengadaan tidak mentok.
-      if (n.length > 0) {
-        setForm((p) => {
-          const hasMatch = n.some(
-            (x) => x.poskoId === p.poskoId && x.barangLogistikId === p.barangLogistikId
-          );
-          if (hasMatch) return p;
-          const first = n[0];
-          return {
-            ...p,
-            poskoId: first.poskoId,
-            barangLogistikId: first.barangLogistikId,
-            kebutuhanBantuanId: first.id,
-          };
-        });
+      if (sRes.ok) {
+        const s = (await sRes.json()).shelters ?? [];
+        setShelters(s);
+        if (s[0]?.id) setForm((p) => (p.poskoId ? p : { ...p, poskoId: s[0].id }));
       }
+      if (iRes.ok) {
+        const c = (await iRes.json()).catalog ?? [];
+        setItems(c);
+        if (c[0]?.id) setForm((p) => (p.barangLogistikId ? p : { ...p, barangLogistikId: c[0].id }));
+      }
+      if (nRes.ok) {
+        const n: NeedOption[] = (await nRes.json()).needs ?? [];
+        setNeeds(n);
+        // Jika pilihan posko/barang saat ini tidak punya KebutuhanBantuan yang cocok,
+        // arahkan otomatis ke kebutuhan pertama agar form pengadaan tidak mentok.
+        if (n.length > 0) {
+          setForm((p) => {
+            const hasMatch = n.some(
+              (x) => x.poskoId === p.poskoId && x.barangLogistikId === p.barangLogistikId
+            );
+            if (hasMatch) return p;
+            const first = n[0];
+            return {
+              ...p,
+              poskoId: first.poskoId,
+              barangLogistikId: first.barangLogistikId,
+              kebutuhanBantuanId: first.id,
+            };
+          });
+        }
+      }
+    } finally {
+      end();
     }
   };
 
@@ -128,7 +135,7 @@ export default function ProcurementsPage() {
 
   if (!config?.features.procurement) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-200">
         Fitur Pengadaan ke Pemasok tidak aktif pada konfigurasi produk ini.
       </div>
     );
@@ -209,15 +216,15 @@ export default function ProcurementsPage() {
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pengadaan & Pemasok</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Pengadaan & Pemasok</h1>
+          <p className="text-sm text-slate-400">
             Pembelian logistik ke pemasok menggunakan dana Donasi Uang (FR-PRO-01..02)
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800">
-            <Wallet className="h-4 w-4 text-amber-600" />
+          <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200">
+            <Wallet className="h-4 w-4 text-amber-400" />
             Saldo Tersedia: Rp{balance.toLocaleString("id-ID")}
           </div>
           <button
@@ -225,7 +232,7 @@ export default function ProcurementsPage() {
               setError("");
               setShowSupplierForm((v) => !v);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/70 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800/60"
           >
             <Store className="h-4 w-4" />
             Tambah Pemasok
@@ -240,6 +247,17 @@ export default function ProcurementsPage() {
         </div>
       </FadeIn>
 
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN PENGADAAN" />
+
+      {loading ? (
+        <HoloLoading
+          variant="list"
+          count={5}
+          label="MEMUAT DATA PENGADAAN & PEMASOK"
+          sublabel="Menghitung saldo dana dan riwayat pembelian logistik"
+        />
+      ) : (
+        <>
       {showSupplierForm && (
         <FadeIn>
           <GlassCard hover={false}>
@@ -249,28 +267,28 @@ export default function ProcurementsPage() {
                 placeholder="Nama Pemasok"
                 value={supplierForm.namaPemasok}
                 onChange={(e) => setSupplierForm({ ...supplierForm, namaPemasok: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Jenis Usaha (mis. Apotek & Alkes)"
                 value={supplierForm.jenisUsaha}
                 onChange={(e) => setSupplierForm({ ...supplierForm, jenisUsaha: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Alamat Toko"
                 value={supplierForm.alamatToko}
                 onChange={(e) => setSupplierForm({ ...supplierForm, alamatToko: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Nomor Kontak"
                 value={supplierForm.nomorKontak}
                 onChange={(e) => setSupplierForm({ ...supplierForm, nomorKontak: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <button
                 type="submit"
@@ -278,7 +296,7 @@ export default function ProcurementsPage() {
               >
                 Simpan Pemasok
               </button>
-              {error && <p className="sm:col-span-4 text-xs text-rose-600">{error}</p>}
+              {error && <p className="sm:col-span-4 text-xs text-rose-400">{error}</p>}
             </form>
           </GlassCard>
         </FadeIn>
@@ -293,7 +311,7 @@ export default function ProcurementsPage() {
                 onChange={(e) =>
                   setForm({ ...form, poskoId: e.target.value, kebutuhanBantuanId: "" })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {shelters.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -304,7 +322,7 @@ export default function ProcurementsPage() {
               <select
                 value={form.pemasokId}
                 onChange={(e) => setForm({ ...form, pemasokId: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {suppliers.length === 0 && <option value="">Belum ada pemasok</option>}
                 {suppliers.map((s) => (
@@ -318,7 +336,7 @@ export default function ProcurementsPage() {
                 onChange={(e) =>
                   setForm({ ...form, barangLogistikId: e.target.value, kebutuhanBantuanId: "" })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {items.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -330,7 +348,7 @@ export default function ProcurementsPage() {
                 required
                 value={form.kebutuhanBantuanId || matchingNeeds[0]?.id || ""}
                 onChange={(e) => setForm({ ...form, kebutuhanBantuanId: e.target.value })}
-                className="sm:col-span-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="sm:col-span-2 rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 {matchingNeeds.length === 0 && (
                   <option value="">Belum ada kebutuhan bantuan yang sesuai</option>
@@ -348,7 +366,7 @@ export default function ProcurementsPage() {
                 placeholder="Jumlah Dibeli"
                 value={form.jumlahDibeli}
                 onChange={(e) => setForm({ ...form, jumlahDibeli: Number(e.target.value) })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 type="number"
@@ -356,16 +374,16 @@ export default function ProcurementsPage() {
                 placeholder="Total Biaya (IDR)"
                 value={form.totalBiaya}
                 onChange={(e) => setForm({ ...form, totalBiaya: Number(e.target.value) })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Nomor Nota"
                 value={form.nomorNotaPembelian}
                 onChange={(e) => setForm({ ...form, nomorNotaPembelian: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
-              {error && <p className="col-span-full text-xs text-rose-600">{error}</p>}
+              {error && <p className="col-span-full text-xs text-rose-400">{error}</p>}
               <button
                 type="submit"
                 className="sm:col-span-3 rounded-xl bg-emerald-600 py-2 text-sm font-semibold text-white"
@@ -378,14 +396,14 @@ export default function ProcurementsPage() {
       )}
 
       <FadeIn delay={0.08} className="space-y-3">
-        {error && !showForm && !showSupplierForm && <p className="text-xs text-rose-600">{error}</p>}
+        {error && !showForm && !showSupplierForm && <p className="text-xs text-rose-400">{error}</p>}
         {procurements.map((p) => (
           <GlassCard key={p.id} className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-slate-100">
                 {p.barangLogistik.namaBarang} ({p.jumlahDibeli} {p.barangLogistik.satuanDasar})
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 {p.pemasok.namaPemasok} • Nota: {p.nomorNotaPembelian} • Rp
                 {p.totalBiaya.toLocaleString("id-ID")}
                 {p.kebutuhanBantuan
@@ -401,7 +419,7 @@ export default function ProcurementsPage() {
               {p.statusPengirimanBarang !== "DITERIMA" && (
                 <button
                   onClick={() => markReceived(p.id)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Tandai Diterima (+Stok)
@@ -414,6 +432,8 @@ export default function ProcurementsPage() {
           <p className="text-sm text-slate-400">Belum ada transaksi pengadaan.</p>
         )}
       </FadeIn>
+        </>
+      )}
     </div>
   );
 }

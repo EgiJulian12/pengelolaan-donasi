@@ -15,7 +15,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased"
+        className="min-h-screen bg-[#060B16] font-sans text-slate-100 antialiased"
         suppressHydrationWarning
       >
         {children}
