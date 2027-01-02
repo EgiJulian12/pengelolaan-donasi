@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 28" width="100%" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="divLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#0ea5e9" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.75"/>
+      <stop offset="75%" stop-color="#0ea5e9" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pulseBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#34d399" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <line x1="20" y1="14" x2="1180" y2="14" stroke="url(#divLine)" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Animated Traveling Energy Pulse -->
+  <rect x="-120" y="12.5" width="160" height="3" rx="1.5" fill="url(#pulseBeam)">
+    <animate attributeName="x" values="-160;1220" dur="3.4s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Center Diamond Node -->
+  <g transform="translate(600, 14)">
+    <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#0b1f33" stroke="#34d399" stroke-width="1.8" transform="rotate(45)">
+      <animateTransform attributeName="transform" type="rotate" from="45" to="405" dur="8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
