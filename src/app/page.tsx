@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   Compass,
   HeartHandshake,
-  Layers,
   MapPin,
   PackageCheck,
   Radio,
@@ -21,6 +20,8 @@ import {
 import type { ProductConfig } from "@/lib/spl/types";
 import { JavaRadarMap } from "@/components/map/java-radar-map";
 import { PublicDonateFlow } from "@/components/public-donate-flow";
+import { HoloSpinner } from "@/components/ui/holo-loader";
+import { PoskoLogLogo, PoskoLogWordmark } from "@/components/ui/poskolog-logo";
 
 interface DisasterNode {
   id: string;
@@ -163,14 +164,12 @@ export default function HomePage() {
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#060B16]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/40 bg-cyan-500/15 text-cyan-300 shadow-[0_0_15px_rgba(56,189,248,0.25)]">
-              <Layers className="h-5 w-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-[#071324] shadow-[0_0_18px_rgba(34,211,238,0.22)]">
+              <PoskoLogLogo className="h-7 w-7" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-extrabold tracking-tight text-white">
-                  PoskoLog
-                </span>
+                <PoskoLogWordmark className="text-base" />
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
                   <span className="h-1.5 w-1.5 animate-ping rounded-full bg-amber-400" />
                   3D CRISIS RADAR
@@ -289,8 +288,12 @@ export default function HomePage() {
                 is3D={is3D}
               />
             ) : (
-              <div className="flex h-[420px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 p-6 text-center">
-                <MapPin className="h-8 w-8 text-slate-600" />
+              <div className="flex h-[420px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-6 text-center">
+                {overviewLoaded ? (
+                  <MapPin className="h-8 w-8 text-slate-600" />
+                ) : (
+                  <HoloSpinner size={64} />
+                )}
                 <p className="text-sm font-semibold text-slate-300">
                   {overviewLoaded
                     ? "Belum ada data bencana yang tercatat."
@@ -484,12 +487,12 @@ export default function HomePage() {
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              className="w-full max-w-lg rounded-3xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl"
+              className="w-full max-w-2xl rounded-3xl border border-cyan-500/25 bg-slate-900 p-6 text-slate-100 shadow-[0_0_60px_rgba(56,189,248,0.15)]"
             >
               <div className="mb-4 flex items-start justify-between border-b border-slate-800 pb-3">
                 <div>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-400">
-                    DISPATCH BANTUAN DONATUR
+                    FORMULIR DONASI SATU HALAMAN
                   </span>
                   <h3 className="text-lg font-bold text-white">{donateTarget.poskoName}</h3>
                   <p className="text-xs text-slate-400">{donateTarget.disasterName}</p>
@@ -502,7 +505,7 @@ export default function HomePage() {
                 </button>
               </div>
 
-              <div className="max-h-[68vh] overflow-y-auto pr-1">
+              <div className="max-h-[74vh] overflow-y-auto pr-1">
                 <PublicDonateFlow
                   key={donateTarget.poskoId}
                   compact

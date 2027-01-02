@@ -34,7 +34,11 @@ export function GlassCard({
   return (
     <motion.div
       whileHover={hover ? { y: -2, transition: { duration: 0.18 } } : undefined}
-      className={`rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm backdrop-blur-sm transition-shadow hover:shadow-md ${className}`}
+      className={`holo-card rounded-2xl border border-cyan-500/20 bg-slate-900/70 p-5 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all ${
+        hover
+          ? "hover:border-cyan-400/45 hover:shadow-[0_0_34px_rgba(56,189,248,0.14)]"
+          : ""
+      } ${className}`}
     >
       {children}
     </motion.div>
@@ -49,16 +53,16 @@ export function StatusBadge({
   tone?: "emerald" | "amber" | "rose" | "blue" | "slate" | "purple";
 }) {
   const styles = {
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    amber: "bg-amber-50 text-amber-700 border-amber-200",
-    rose: "bg-rose-50 text-rose-700 border-rose-200",
-    blue: "bg-sky-50 text-sky-700 border-sky-200",
-    purple: "bg-violet-50 text-violet-700 border-violet-200",
-    slate: "bg-slate-100 text-slate-700 border-slate-200",
+    emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40",
+    amber: "bg-amber-500/15 text-amber-300 border-amber-400/40",
+    rose: "bg-rose-500/15 text-rose-300 border-rose-400/40",
+    blue: "bg-cyan-500/15 text-cyan-300 border-cyan-400/40",
+    purple: "bg-violet-500/15 text-violet-300 border-violet-400/40",
+    slate: "bg-slate-700/40 text-slate-300 border-slate-600/60",
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[tone]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium backdrop-blur-sm ${styles[tone]}`}
     >
       {label}
     </span>

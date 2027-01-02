@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="PoskoLog Logo">
+  <defs>
+    <linearGradient id="plArchGrad" x1="16" y1="28" x2="104" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#14b8a6" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <linearGradient id="plTopGrad" x1="37" y1="39" x2="83" y2="65" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <linearGradient id="plLeftGrad" x1="37" y1="55" x2="58" y2="93" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+    <linearGradient id="plRightGrad" x1="62" y1="93" x2="83" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0891b2" />
+      <stop offset="60%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <radialGradient id="plAmberGlow" cx="80" cy="58" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
+    <mask id="plHeartMask">
+      <rect x="0" y="0" width="120" height="120" fill="white" />
+      <path
+        d="M 60 74.2 C 57.6 70.0 50.6 70.4 50.6 76.2 C 50.6 81.2 56.2 85.0 60 88.8 C 63.8 85.0 69.4 81.2 69.4 76.2 C 69.4 70.4 62.4 70.0 60 74.2 Z"
+        fill="black"
+      />
+    </mask>
+  </defs>
+
+  <g transform="translate(0 6)">
+    <path
+      d="M 60 10 L 104 35.4 L 104 85.7 L 89 77 L 89 44.1 L 60 27.3 L 31 44.1 L 31 77 L 16 85.7 L 16 35.4 Z"
+      fill="url(#plArchGrad)"
+    />
+    <path d="M 60 39 L 82.5 52 L 60 65 L 37.5 52 Z" fill="url(#plTopGrad)" />
+    <g mask="url(#plHeartMask)">
+      <path d="M 37.5 55.4 L 58.4 67.5 L 58.4 93.5 L 37.5 81.4 Z" fill="url(#plLeftGrad)" />
+      <path d="M 61.6 67.5 L 82.5 55.4 L 82.5 81.4 L 61.6 93.5 Z" fill="url(#plRightGrad)" />
+      <path d="M 61.6 67.5 L 82.5 55.4 L 82.5 81.4 L 61.6 93.5 Z" fill="url(#plAmberGlow)" />
+    </g>
+  </g>
+</svg>

@@ -5,6 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { requireFeature } from "@/lib/spl/guards";
 import { validatePoskoScope } from "@/lib/spl/scope";
 import { handleZodError, jsonError } from "@/lib/api-response";
+import { isValidImageDataUrl, MAX_BUKTI_LENGTH } from "@/lib/image-data";
+
+const buktiTransferSchema = z
+  .string()
+  .max(MAX_BUKTI_LENGTH, "Ukuran foto bukti transfer terlalu besar.")
+  .refine(isValidImageDataUrl, "Format foto bukti transfer tidak valid.");
 
 const PublicDonateSchema = z.object({
   poskoId: z.string().min(1),
@@ -16,6 +22,15 @@ const PublicDonateSchema = z.object({
   barangLogistikId: z.string().optional(),
   jumlahBarang: z.number().int().positive().optional(),
   nominalUang: z.number().int().positive().optional(),
+  // Data konfirmasi satu-langkah (satu popup, tanpa halaman lanjutan)
+  kurir: z.string().optional(),
+  nomorResi: z.string().optional(),
+  tanggalKirim: z.string().optional(),
+  bankPengirim: z.string().optional(),
+  namaPengirim: z.string().optional(),
+  nomorReferensi: z.string().optional(),
+  tanggalTransfer: z.string().optional(),
+  buktiTransfer: buktiTransferSchema.optional(),
 });
 
 const ConfirmSchema = z.object({
@@ -30,6 +45,7 @@ const ConfirmSchema = z.object({
   namaPengirim: z.string().optional(),
   nomorReferensi: z.string().optional(),
   tanggalTransfer: z.string().optional(),
+  buktiTransfer: buktiTransferSchema.optional(),
 });
 
 type PoskoRekening = {
@@ -76,6 +92,7 @@ function toPublicDonationView(donasi: {
     namaPengirim: string | null;
     nomorReferensi: string | null;
     tanggalTransfer: Date | null;
+    buktiTransfer: string | null;
   } | null;
 }) {
   const rekening =
@@ -121,6 +138,7 @@ function toPublicDonationView(donasi: {
           namaPengirim: donasi.uang.namaPengirim,
           nomorReferensi: donasi.uang.nomorReferensi,
           tanggalTransfer: donasi.uang.tanggalTransfer,
+          buktiTransfer: donasi.uang.buktiTransfer,
         }
       : null,
     rekening,
@@ -128,9 +146,13 @@ function toPublicDonationView(donasi: {
 }
 
 /**
- * POST /api/public/donate — mengirim pengajuan/komitmen donasi publik (barang atau uang).
- * Status awal selalu MENUNGGU_DONOR: donor belum mengirim barang / belum mentransfer.
- * Rekening tujuan donasi uang disertakan pada respons agar donor tahu ke mana transfer.
+ * POST /api/public/donate — mengirim pengajuan donasi publik (barang atau uang)
+ * dalam SATU langkah. Donatur mengisi data diri sekaligus detail pengiriman /
+ * transfer (termasuk foto bukti transfer), sehingga tidak perlu halaman lanjutan.
+ *
+ * Status hasil:
+ * - MENUNGGU_PETUGAS : data pengiriman (kurir) / transfer (bank + bukti) sudah diisi
+ * - MENUNGGU_DONOR   : donatur baru mengajukan tanpa detail kirim/transfer (kompatibilitas)
  */
 export async function POST(request: NextRequest) {
   const guard = requireFeature("publicPortal");
@@ -145,12 +167,37 @@ export async function POST(request: NextRequest) {
     const scope = await validatePoskoScope(d.poskoId);
     if (!scope.ok) return scope.response;
 
+    let statusAwal: "MENUNGGU_DONOR" | "MENUNGGU_PETUGAS" = "MENUNGGU_DONOR";
+
     if (d.jenisDonasi === "UANG") {
       if (!guard.config.features.cashDonation) {
         return jsonError("FEATURE_DISABLED", "Donasi uang tidak aktif pada varian ini.", 404);
       }
       if (!d.nominalUang) {
         return jsonError("VALIDATION_ERROR", "Nominal uang wajib diisi.", 400);
+      }
+      // Bila data transfer diisi (alur satu-langkah), semua wajib lengkap + bukti transfer.
+      const adaDataTransfer = Boolean(
+        d.bankPengirim || d.namaPengirim || d.buktiTransfer || d.nomorReferensi
+      );
+      if (adaDataTransfer) {
+        const bankPengirim = d.bankPengirim?.trim() ?? "";
+        const namaPengirim = d.namaPengirim?.trim() ?? "";
+        if (bankPengirim.length < 2 || namaPengirim.length < 2) {
+          return jsonError(
+            "VALIDATION_ERROR",
+            "Bank pengirim dan nama pemilik rekening pengirim wajib diisi.",
+            400
+          );
+        }
+        if (!d.buktiTransfer) {
+          return jsonError(
+            "VALIDATION_ERROR",
+            "Foto bukti transfer wajib diunggah untuk donasi uang.",
+            400
+          );
+        }
+        statusAwal = "MENUNGGU_PETUGAS";
       }
     } else {
       if (!d.barangLogistikId || !d.jumlahBarang) {
@@ -160,6 +207,7 @@ export async function POST(request: NextRequest) {
           400
         );
       }
+      if ((d.kurir?.trim() ?? "").length >= 2) statusAwal = "MENUNGGU_PETUGAS";
     }
 
     const posko = await prisma.posko.findUnique({
@@ -194,11 +242,14 @@ export async function POST(request: NextRequest) {
         });
         if (!item) throw new Error("ITEM_NOT_FOUND");
 
+        const kurir = d.kurir?.trim() || null;
+        const tanggalKirim = d.tanggalKirim ? new Date(d.tanggalKirim) : null;
+
         await tx.donasi.create({
           data: {
             nomorTandaTerima: receiptNo,
             jenisDonasi: "BARANG",
-            statusKonfirmasi: "MENUNGGU_DONOR",
+            statusKonfirmasi: statusAwal,
             catatanPenerimaan: d.catatanPenerimaan || "Pengajuan donasi publik",
             poskoId: scope.poskoId!,
             donaturId: donatur.id,
@@ -208,16 +259,25 @@ export async function POST(request: NextRequest) {
                 jumlahBarang: d.jumlahBarang!,
                 satuan: item.satuanDasar,
                 kondisiKelayakan: "PERLU_SORTIR",
+                kurir,
+                nomorResi: d.nomorResi?.trim() || null,
+                tanggalKirim:
+                  statusAwal === "MENUNGGU_PETUGAS"
+                    ? tanggalKirim && !Number.isNaN(tanggalKirim.getTime())
+                      ? tanggalKirim
+                      : new Date()
+                    : null,
               },
             },
           },
         });
       } else {
+        const tanggalTransfer = d.tanggalTransfer ? new Date(d.tanggalTransfer) : null;
         await tx.donasi.create({
           data: {
             nomorTandaTerima: receiptNo,
             jenisDonasi: "UANG",
-            statusKonfirmasi: "MENUNGGU_DONOR",
+            statusKonfirmasi: statusAwal,
             catatanPenerimaan: d.catatanPenerimaan || "Komitmen donasi dana publik",
             poskoId: scope.poskoId!,
             donaturId: donatur.id,
@@ -228,6 +288,18 @@ export async function POST(request: NextRequest) {
                 caraPenyerahan: "Transfer Bank",
                 peruntukanDana: "Logistik Posko",
                 rekeningTujuan: formatRekening(posko),
+                ...(statusAwal === "MENUNGGU_PETUGAS"
+                  ? {
+                      bankPengirim: d.bankPengirim?.trim() || null,
+                      namaPengirim: d.namaPengirim?.trim() || null,
+                      nomorReferensi: d.nomorReferensi?.trim() || null,
+                      tanggalTransfer:
+                        tanggalTransfer && !Number.isNaN(tanggalTransfer.getTime())
+                          ? tanggalTransfer
+                          : new Date(),
+                      buktiTransfer: d.buktiTransfer ?? null,
+                    }
+                  : {}),
               },
             },
           },
@@ -238,7 +310,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         receiptNo,
-        statusKonfirmasi: "MENUNGGU_DONOR",
+        statusKonfirmasi: statusAwal,
         jenisDonasi: d.jenisDonasi,
         ...(d.jenisDonasi === "UANG"
           ? {
@@ -398,6 +470,7 @@ export async function PATCH(request: NextRequest) {
             tanggalTransfer: Number.isNaN(tanggalTransfer.getTime())
               ? new Date()
               : tanggalTransfer,
+            ...(data.buktiTransfer ? { buktiTransfer: data.buktiTransfer } : {}),
           },
         });
         await tx.donasi.update({

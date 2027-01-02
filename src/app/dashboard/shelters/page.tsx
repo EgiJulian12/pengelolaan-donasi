@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { MapPin, Plus, Pencil } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
 import { FadeIn, GlassCard, StatusBadge } from "@/components/ui/motion-primitives";
+import { HoloLoading, HoloScanBar, useHoloLoading } from "@/components/ui/holo-loader";
 
 interface Disaster {
   id: string;
@@ -55,6 +56,7 @@ export default function SheltersPage() {
   const [editNorek, setEditNorek] = useState("");
   const [editPemilik, setEditPemilik] = useState("");
   const [error, setError] = useState("");
+  const { loading, refreshing, begin, end } = useHoloLoading();
 
   const [disasterForm, setDisasterForm] = useState({
     namaKejadian: "",
@@ -69,19 +71,25 @@ export default function SheltersPage() {
   });
 
   const load = async () => {
-    const [sRes, dRes] = await Promise.all([fetch("/api/shelters"), fetch("/api/disasters")]);
-    if (sRes.ok) {
-      const data = await sRes.json();
-      setShelters(data.shelters ?? []);
-    }
-    if (dRes.ok) {
-      const data = await dRes.json();
-      setDisasters(data.disasters ?? []);
+    begin();
+    try {
+      const [sRes, dRes] = await Promise.all([fetch("/api/shelters"), fetch("/api/disasters")]);
+      if (sRes.ok) {
+        const data = await sRes.json();
+        setShelters(data.shelters ?? []);
+      }
+      if (dRes.ok) {
+        const data = await dRes.json();
+        setDisasters(data.disasters ?? []);
+      }
+    } finally {
+      end();
     }
   };
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isMulti = config?.features.shelterScale === "MULTI";
@@ -204,8 +212,8 @@ export default function SheltersPage() {
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Bencana & Posko Pengungsian</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-slate-100">Bencana & Posko Pengungsian</h1>
+          <p className="text-sm text-slate-400">
             {isMulti
               ? "Mode Multi-Posko aktif: Anda dapat mengelola beberapa posko sekaligus (FR-POS-03)."
               : "Mode Posko Tunggal aktif: Sistem mengelola satu posko utama (FR-POS-02)."}
@@ -219,7 +227,7 @@ export default function SheltersPage() {
                 setError("");
                 setShowDisasterForm((v) => !v);
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/70 px-4 py-2.5 text-sm font-semibold text-slate-200 shadow-sm transition hover:bg-slate-800/60"
             >
               <Plus className="h-4 w-4" />
               Tambah Bencana
@@ -237,11 +245,22 @@ export default function SheltersPage() {
         )}
       </FadeIn>
 
+      <HoloScanBar active={refreshing} label="MENYINKRONKAN DATA POSKO" />
+
+      {loading ? (
+        <HoloLoading
+          variant="cards"
+          count={4}
+          label="MEMUAT DATA BENCANA & POSKO"
+          sublabel="Mengambil daftar posko pengungsian dan wilayah terdampak"
+        />
+      ) : (
+        <>
       {showDisasterForm && (
         <FadeIn>
           <GlassCard hover={false}>
             <form onSubmit={handleCreateDisaster} className="grid gap-3 sm:grid-cols-3">
-              <p className="sm:col-span-3 text-xs font-semibold text-emerald-700">
+              <p className="sm:col-span-3 text-xs font-semibold text-emerald-300">
                 Data Bencana & Wilayah Terdampak
               </p>
               <input
@@ -251,14 +270,14 @@ export default function SheltersPage() {
                 onChange={(e) =>
                   setDisasterForm({ ...disasterForm, namaKejadian: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Jenis Bencana"
                 value={disasterForm.jenisBencana}
                 onChange={(e) => setDisasterForm({ ...disasterForm, jenisBencana: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -267,14 +286,14 @@ export default function SheltersPage() {
                 onChange={(e) =>
                   setDisasterForm({ ...disasterForm, tanggalMulai: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <select
                 value={disasterForm.tingkatKeparahan}
                 onChange={(e) =>
                   setDisasterForm({ ...disasterForm, tingkatKeparahan: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 <option value="RENDAH">Keparahan: RENDAH</option>
                 <option value="SEDANG">Keparahan: SEDANG</option>
@@ -286,14 +305,14 @@ export default function SheltersPage() {
                 placeholder="Nama Wilayah"
                 value={disasterForm.namaWilayah}
                 onChange={(e) => setDisasterForm({ ...disasterForm, namaWilayah: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Kecamatan"
                 value={disasterForm.kecamatan}
                 onChange={(e) => setDisasterForm({ ...disasterForm, kecamatan: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -302,14 +321,14 @@ export default function SheltersPage() {
                 onChange={(e) =>
                   setDisasterForm({ ...disasterForm, kabupatenKota: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Provinsi"
                 value={disasterForm.provinsi}
                 onChange={(e) => setDisasterForm({ ...disasterForm, provinsi: e.target.value })}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <input
                 required
@@ -318,7 +337,7 @@ export default function SheltersPage() {
                 onChange={(e) =>
                   setDisasterForm({ ...disasterForm, kondisiAksesJalan: e.target.value })
                 }
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               />
               <button
                 type="submit"
@@ -326,7 +345,7 @@ export default function SheltersPage() {
               >
                 Simpan Bencana & Wilayah
               </button>
-              {error && <p className="sm:col-span-3 text-xs text-rose-600">{error}</p>}
+              {error && <p className="sm:col-span-3 text-xs text-rose-400">{error}</p>}
             </form>
           </GlassCard>
         </FadeIn>
@@ -341,14 +360,14 @@ export default function SheltersPage() {
                 placeholder="Nama Posko Baru"
                 value={namaPosko}
                 onChange={(e) => setNamaPosko(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3.5 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Alamat Lokasi"
                 value={alamatLokasi}
                 onChange={(e) => setAlamatLokasi(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3.5 py-2 text-sm"
               />
               <input
                 type="number"
@@ -357,7 +376,7 @@ export default function SheltersPage() {
                 placeholder="Kapasitas Tampung"
                 value={kapasitas}
                 onChange={(e) => setKapasitas(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3.5 py-2 text-sm"
               />
               <select
                 value={selectedDisasterId}
@@ -365,7 +384,7 @@ export default function SheltersPage() {
                   setSelectedDisasterId(e.target.value);
                   setSelectedWilayahId("");
                 }}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 <option value="">— Pilih Bencana —</option>
                 {disasters.map((d) => (
@@ -377,7 +396,7 @@ export default function SheltersPage() {
               <select
                 value={selectedWilayahId}
                 onChange={(e) => setSelectedWilayahId(e.target.value)}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-700/70 px-3 py-2 text-sm"
               >
                 <option value="">— Pilih Wilayah —</option>
                 {wilayahOptions.map((w) => (
@@ -392,25 +411,25 @@ export default function SheltersPage() {
               >
                 Simpan Posko
               </button>
-              {error && <p className="col-span-full text-xs text-rose-600">{error}</p>}
+              {error && <p className="col-span-full text-xs text-rose-400">{error}</p>}
             </form>
           </GlassCard>
         </FadeIn>
       )}
 
-      {error && !showForm && !showDisasterForm && <p className="text-xs text-rose-600">{error}</p>}
+      {error && !showForm && !showDisasterForm && <p className="text-xs text-rose-400">{error}</p>}
 
       <FadeIn delay={0.08} className="grid gap-4 md:grid-cols-2">
         {shelters.map((s) => (
           <GlassCard key={s.id}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
+                <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-400">
                   <MapPin className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">{s.namaPosko}</h2>
-                  <p className="text-xs text-slate-500">{s.alamatLokasi}</p>
+                  <h2 className="text-base font-bold text-slate-100">{s.namaPosko}</h2>
+                  <p className="text-xs text-slate-400">{s.alamatLokasi}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -422,7 +441,7 @@ export default function SheltersPage() {
                   <button
                     onClick={() => openEdit(s)}
                     aria-label="Ubah status posko"
-                    className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-700/70 p-1.5 text-slate-400 hover:bg-slate-800/60"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -433,12 +452,12 @@ export default function SheltersPage() {
             {editingId === s.id && (
               <form
                 onSubmit={handleUpdateShelter}
-                className="mt-3 grid gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 sm:grid-cols-3"
+                className="mt-3 grid gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 sm:grid-cols-3"
               >
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-2.5 py-1.5 text-xs"
                 >
                   <option value="AKTIF">AKTIF</option>
                   <option value="PENUH">PENUH</option>
@@ -449,7 +468,7 @@ export default function SheltersPage() {
                   min={1}
                   value={editKapasitas}
                   onChange={(e) => setEditKapasitas(Number(e.target.value))}
-                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                  className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-2.5 py-1.5 text-xs"
                 />
                 <div className="flex gap-1.5">
                   <button
@@ -461,13 +480,13 @@ export default function SheltersPage() {
                   <button
                     type="button"
                     onClick={() => setEditingId(null)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
+                    className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-slate-300"
                   >
                     Batal
                   </button>
                 </div>
-                <div className="sm:col-span-3 mt-1 border-t border-emerald-200/70 pt-2">
-                  <p className="mb-1.5 text-[11px] font-semibold text-emerald-800">
+                <div className="sm:col-span-3 mt-1 border-t border-emerald-500/30 pt-2">
+                  <p className="mb-1.5 text-[11px] font-semibold text-emerald-200">
                     Rekening Tujuan Transfer Donasi Uang
                   </p>
                   <div className="grid gap-2 sm:grid-cols-3">
@@ -475,26 +494,26 @@ export default function SheltersPage() {
                       placeholder="Nama Bank (mis. BNI, BRI, BCA)"
                       value={editBank}
                       onChange={(e) => setEditBank(e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-2.5 py-1.5 text-xs"
                     />
                     <input
                       placeholder="Nomor Rekening"
                       value={editNorek}
                       onChange={(e) => setEditNorek(e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs"
+                      className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-2.5 py-1.5 font-mono text-xs"
                     />
                     <input
                       placeholder="Atas Nama"
                       value={editPemilik}
                       onChange={(e) => setEditPemilik(e.target.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="rounded-lg border border-slate-700/70 bg-slate-950/70 px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
               </form>
             )}
 
-            <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
+            <div className="mt-4 space-y-1.5 rounded-xl bg-slate-950/50 p-3 text-xs text-slate-300">
               <p>
                 <strong>Bencana:</strong> {s.bencana.namaKejadian} ({s.bencana.tingkatKeparahan})
               </p>
@@ -522,16 +541,16 @@ export default function SheltersPage() {
       {disasters.length > 0 && (
         <FadeIn delay={0.12}>
           <GlassCard hover={false}>
-            <h2 className="mb-3 text-sm font-bold text-slate-900">Daftar Bencana & Wilayah</h2>
+            <h2 className="mb-3 text-sm font-bold text-slate-100">Daftar Bencana & Wilayah</h2>
             <div className="space-y-2.5">
               {disasters.map((d) => (
                 <div
                   key={d.id}
-                  className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-xs text-slate-600"
+                  className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300"
                 >
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="text-sm font-semibold text-slate-100">
                     {d.namaKejadian}{" "}
-                    <span className="font-normal text-slate-500">
+                    <span className="font-normal text-slate-400">
                       • {d.jenisBencana} • {d.tingkatKeparahan}
                     </span>
                   </p>
@@ -545,6 +564,8 @@ export default function SheltersPage() {
             </div>
           </GlassCard>
         </FadeIn>
+      )}
+        </>
       )}
     </div>
   );

@@ -18,9 +18,11 @@ import {
   LogOut,
   Menu,
   X,
-  Layers,
+  Radio,
 } from "lucide-react";
 import { useSpl } from "@/components/spl-provider";
+import { PoskoLogLogo, PoskoLogWordmark } from "@/components/ui/poskolog-logo";
+import { HoloSpinner } from "@/components/ui/holo-loader";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -42,10 +44,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-600 border-t-transparent" />
-          <p className="text-sm font-medium text-slate-500">{dict.common.loading}</p>
+      <div className="holo-backdrop flex min-h-screen items-center justify-center p-6">
+        <div className="relative flex flex-col items-center gap-4 rounded-3xl border border-cyan-500/25 bg-slate-900/70 px-10 py-8 shadow-[0_0_60px_rgba(56,189,248,0.12)] backdrop-blur-xl">
+          <HoloSpinner size={72} />
+          <div className="text-center">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-cyan-300">
+              <span className="holo-flicker">MEMVERIFIKASI SESI PETUGAS</span>
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{dict.common.loading}</p>
+          </div>
+          <div className="h-[2px] w-40 overflow-hidden rounded-full bg-cyan-500/10">
+            <div className="holo-progress h-full w-1/2 bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />
+          </div>
         </div>
       </div>
     );
@@ -80,27 +90,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ].filter((item) => item.show);
 
   const SidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white px-4 py-5">
+    <div className="flex h-full flex-col justify-between bg-[#070E1E]/95 px-4 py-5">
       <div className="space-y-6">
         {/* Brand */}
         <div className="flex items-center gap-3 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
-            <Layers className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-[#071324] shadow-[0_0_18px_rgba(34,211,238,0.24)]">
+            <PoskoLogLogo className="h-7 w-7" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight text-slate-900">PoskoLog</h1>
-            <p className="text-[11px] font-medium text-emerald-700">
+            <h1 className="text-base leading-tight">
+              <PoskoLogWordmark />
+            </h1>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
               {config?.id ?? "posko-terpadu"}
             </p>
           </div>
         </div>
 
         {/* SPL Active Variant Banner */}
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+        <div className="holo-card rounded-xl border border-cyan-500/25 bg-cyan-500/10 p-3">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+            <Radio className="h-3 w-3" />
             {dict.common.activeProduct}
           </p>
-          <p className="mt-0.5 text-xs font-semibold text-slate-800">{config?.name}</p>
+          <p className="mt-1 text-xs font-semibold text-slate-100">{config?.name}</p>
         </div>
 
         {/* Navigation */}
@@ -114,17 +127,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                  active ? "text-emerald-800" : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900"
+                  active
+                    ? "text-cyan-100"
+                    : "text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-100"
                 }`}
               >
                 {active && (
                   <motion.div
                     layoutId="activeNavPill"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-emerald-50 border border-emerald-200/70"
+                    className="absolute inset-0 rounded-xl border border-cyan-400/40 bg-cyan-500/15 shadow-[0_0_18px_rgba(56,189,248,0.18)]"
                   />
                 )}
-                <Icon className={`relative z-10 h-4 w-4 ${active ? "text-emerald-600" : "text-slate-400"}`} />
+                <Icon
+                  className={`relative z-10 h-4 w-4 ${
+                    active ? "text-cyan-300" : "text-slate-500"
+                  }`}
+                />
                 <span className="relative z-10">{item.label}</span>
               </Link>
             );
@@ -133,9 +152,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {f?.publicPortal && (
             <Link
               href="/portal"
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-700 transition hover:bg-sky-50"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sky-300 transition hover:bg-sky-500/10 hover:text-sky-200"
             >
-              <Globe className="h-4 w-4 text-sky-500" />
+              <Globe className="h-4 w-4 text-sky-400" />
               <span>{dict.nav.publicPortal}</span>
             </Link>
           )}
@@ -143,14 +162,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* User Footer */}
-      <div className="border-t border-slate-100 pt-4">
+      <div className="border-t border-slate-800 pt-4">
         <div className="mb-3 px-2">
-          <p className="truncate text-sm font-semibold text-slate-800">{user.namaLengkap}</p>
-          <p className="truncate text-xs text-slate-500">{user.roles.join(" • ")}</p>
+          <p className="truncate text-sm font-semibold text-slate-100">{user.namaLengkap}</p>
+          <p className="truncate font-mono text-[10px] uppercase tracking-wider text-cyan-400/80">
+            {user.roles.join(" • ")}
+          </p>
         </div>
         <button
           onClick={handleLogout}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200"
         >
           <LogOut className="h-4 w-4" />
           <span>{dict.common.logout}</span>
@@ -160,24 +181,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50/70">
+    <div className="holo-dashboard holo-backdrop flex min-h-screen text-slate-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-68 shrink-0 border-r border-slate-200/80 bg-white lg:block">
+      <aside className="hidden w-68 shrink-0 border-r border-cyan-500/20 bg-[#070E1E]/80 backdrop-blur-xl lg:block">
         <div className="sticky top-0 h-screen overflow-y-auto">{SidebarContent}</div>
       </aside>
 
       {/* Mobile Header + Drawer */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-cyan-500/20 bg-[#060B16]/85 px-4 py-3 backdrop-blur-xl lg:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-              <Layers className="h-4 w-4" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/35 bg-[#071324] shadow-[0_0_12px_rgba(34,211,238,0.2)]">
+              <PoskoLogLogo className="h-6 w-6" />
             </div>
-            <span className="font-bold text-slate-900">PoskoLog</span>
+            <PoskoLogWordmark className="text-base" />
           </div>
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+            className="rounded-lg p-2 text-cyan-200 hover:bg-cyan-500/10"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -190,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -260 }}
               transition={{ duration: 0.22 }}
-              className="fixed inset-y-0 left-0 z-40 w-68 border-r border-slate-200 bg-white shadow-xl lg:hidden"
+              className="fixed inset-y-0 left-0 z-40 w-68 border-r border-cyan-500/25 bg-[#070E1E] shadow-2xl shadow-cyan-500/10 lg:hidden"
             >
               {SidebarContent}
             </motion.div>

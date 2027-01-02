@@ -6,6 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowLeft, Lock, Mail, Radio, ShieldCheck } from "lucide-react";
 import type { ProductConfig } from "@/lib/spl/types";
+import { PoskoLogLogo, PoskoLogWordmark } from "@/components/ui/poskolog-logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -74,12 +75,21 @@ export default function LoginPage() {
         className="mx-auto my-10 w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/90 p-7 shadow-2xl backdrop-blur-md sm:p-9"
       >
         <div className="mb-6 border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-amber-400">
-            <Radio className="h-3.5 w-3.5" />
-            Otorisasi Petugas Terpadu
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/35 bg-[#071324] shadow-[0_0_22px_rgba(34,211,238,0.24)]">
+              <PoskoLogLogo className="h-8 w-8" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-amber-400">
+                <Radio className="h-3.5 w-3.5" />
+                Otorisasi Petugas Terpadu
+              </div>
+              <h1 className="mt-1 text-2xl font-bold text-white">
+                Masuk ke <PoskoLogWordmark />
+              </h1>
+            </div>
           </div>
-          <h1 className="mt-2 text-2xl font-bold text-white">Masuk ke PoskoLog</h1>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-2.5 text-xs text-slate-400">
             Satu akun terpadu untuk operasional Panitia, ContactPerson, dan Relawan posko.
           </p>
         </div>

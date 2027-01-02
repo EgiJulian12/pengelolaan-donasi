@@ -2,26 +2,31 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 162 84% 31%;
-    --primary-foreground: 0 0% 100%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
+    --background: 222 47% 5%;
+    --foreground: 210 40% 96%;
+    --card: 222 47% 9%;
+    --card-foreground: 210 40% 96%;
+    --primary: 189 94% 43%;
+    --primary-foreground: 222 47% 6%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --border: 215 28% 24%;
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #060b16;
+    color: #e2e8f0;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
   }
+
+  ::selection {
+    background-color: rgba(245, 158, 11, 0.9);
+    color: #020617;
+  }
 }
 
-/* Custom sleek scrollbar */
+/* Custom sleek scrollbar (dark hologram) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -30,11 +35,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #1e3a5f;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #38bdf8;
 }
 
 /* Animasi peta hologram */
@@ -70,4 +75,203 @@
   50% {
     opacity: 0.45;
   }
+}
+
+/* ============================================================
+   Dark Hologram Theme — Dashboard Petugas
+   ============================================================ */
+
+/* Latar grid taktis + glow ambient (selaras dengan peta radar) */
+.holo-backdrop {
+  position: relative;
+  background-color: #060b16;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 12% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 95% 110%, rgba(245, 158, 11, 0.08), transparent 60%),
+    linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 46px 46px, 46px 46px;
+}
+
+/* Kartu kaca hologram: garis aksen atas + scanline halus */
+.holo-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.holo-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(56, 189, 248, 0.55),
+    rgba(186, 230, 253, 0.85),
+    rgba(56, 189, 248, 0.55),
+    transparent
+  );
+  opacity: 0.85;
+}
+.holo-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(56, 189, 248, 0.025) 0px,
+    rgba(56, 189, 248, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.5;
+}
+
+/* Input, select, textarea di area dashboard mengikuti tema gelap */
+.holo-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.holo-dashboard select,
+.holo-dashboard textarea {
+  background-color: rgba(2, 8, 20, 0.72);
+  color: #e2e8f0;
+  border-color: rgba(100, 116, 139, 0.45);
+  color-scheme: dark;
+}
+.holo-dashboard input::placeholder,
+.holo-dashboard textarea::placeholder {
+  color: #64748b;
+}
+.holo-dashboard input:focus,
+.holo-dashboard select:focus,
+.holo-dashboard textarea:focus {
+  outline: none;
+  border-color: rgba(34, 211, 238, 0.7);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+}
+.holo-dashboard select option {
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+.holo-dashboard input[type="checkbox"],
+.holo-dashboard input[type="radio"] {
+  accent-color: #22d3ee;
+}
+.holo-dashboard table thead {
+  background-color: rgba(2, 8, 20, 0.55);
+}
+
+/* ============================================================
+   Animasi Loading Hologram
+   ============================================================ */
+@keyframes holo-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes holo-ring-spin-rev {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes holo-core-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes holo-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@keyframes holo-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(410%);
+  }
+}
+@keyframes holo-scanline-move {
+  0% {
+    transform: translateY(-120%);
+  }
+  100% {
+    transform: translateY(1400%);
+  }
+}
+@keyframes holo-dot-bounce {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+@keyframes holo-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  52% {
+    opacity: 0.9;
+  }
+}
+
+.holo-skeleton {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  background: linear-gradient(
+    100deg,
+    rgba(15, 23, 42, 0.75) 20%,
+    rgba(56, 189, 248, 0.16) 42%,
+    rgba(186, 230, 253, 0.14) 50%,
+    rgba(56, 189, 248, 0.16) 58%,
+    rgba(15, 23, 42, 0.75) 80%
+  );
+  background-size: 220% 100%;
+  animation: holo-shimmer 1.7s linear infinite;
+}
+.holo-progress {
+  animation: holo-progress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.holo-scanline-move {
+  animation: holo-scanline-move 2.2s linear infinite;
+}
+.holo-flicker {
+  animation: holo-flicker 2.8s ease-in-out infinite;
+}
+.holo-dot {
+  animation: holo-dot-bounce 1.2s ease-in-out infinite;
 }
